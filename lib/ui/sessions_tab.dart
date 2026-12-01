@@ -2,32 +2,50 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
 import '../logic/format.dart';
+import '../logic/stats.dart';
 import 'app.dart';
+import 'month_calendar.dart';
 import 'session_screen.dart';
 import 'widgets.dart';
 
-class SessionsTab extends StatelessWidget {
+class SessionsTab extends StatefulWidget {
   const SessionsTab({super.key});
 
-  Future<void> _open(BuildContext context, DateTime day) async {
-    final id = await DatabaseScope.of(context).openSession(day);
-    if (!context.mounted) return;
-    await Navigator.push(
-      context,
-      MaterialPageRoute<void>(builder: (_) => SessionScreen(sessionId: id)),
-    );
+  @override
+  State<SessionsTab> createState() => _SessionsTabState();
+}
+
+class _SessionsTabState extends State<SessionsTab> {
+  /// First day of the month shown in the calendar.
+  DateTime _month = _thisMonth();
+
+  static DateTime _thisMonth() {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month);
   }
 
-  Future<void> _pickDay(BuildContext context) async {
-    final today = AppDatabase.dayOf(DateTime.now());
-    final day = await showDatePicker(
-      context: context,
-      helpText: 'Session date',
-      initialDate: today,
-      firstDate: DateTime(2000),
-      lastDate: today,
+  Future<void> _openSession(int id) => Navigator.push(
+    context,
+    MaterialPageRoute<void>(builder: (_) => SessionScreen(sessionId: id)),
+  );
+
+  Future<void> _openDay(DateTime day) async {
+    final id = await DatabaseScope.of(context).openSession(day);
+    if (mounted) await _openSession(id);
+  }
+
+  /// A training day opens its session; any other (past) day asks first.
+  Future<void> _onDayTap(DateTime day, Map<DateTime, int> sessionOfDay) async {
+    final id = sessionOfDay[day];
+    if (id != null) return _openSession(id);
+    final ok = await confirm(
+      context,
+      title: 'Log a session?',
+      message: 'Start a session on ${formatDay(day)}?',
+      action: 'Start',
+      destructive: false,
     );
-    if (day != null && context.mounted) await _open(context, day);
+    if (ok && mounted) await _openDay(day);
   }
 
   @override
@@ -39,39 +57,95 @@ class SessionsTab extends StatelessWidget {
         final sessions = snapshot.data;
         final today = AppDatabase.dayOf(DateTime.now());
         final hasToday = sessions?.any((s) => s.day == today) ?? false;
+        final isThisMonth = _month == _thisMonth();
         return Scaffold(
           appBar: AppBar(
             title: const Text('Liftbook'),
             actions: [
-              IconButton(
-                tooltip: 'Session on another day',
-                icon: const Icon(Icons.calendar_month),
-                onPressed: () => _pickDay(context),
-              ),
+              if (!isThisMonth)
+                TextButton(
+                  onPressed: () => setState(() => _month = _thisMonth()),
+                  child: const Text('This month'),
+                ),
             ],
           ),
           floatingActionButton: FloatingActionButton.extended(
-            onPressed: () => _open(context, today),
+            onPressed: () => _openDay(today),
             icon: Icon(hasToday ? Icons.today : Icons.add),
             label: Text(hasToday ? "Today's session" : 'Start today'),
           ),
           body: sessions == null
               ? const SizedBox.shrink()
-              : sessions.isEmpty
-              ? const EmptyState(
-                  icon: Icons.event_note,
-                  text:
-                      'No sessions yet.\n'
-                      'Tap "Start today" when you get to the gym.',
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.only(bottom: 88),
-                  itemCount: sessions.length,
-                  itemBuilder: (context, i) =>
-                      _SessionTile(session: sessions[i], today: today),
-                ),
+              : _body(context, sessions, today),
         );
       },
+    );
+  }
+
+  Widget _body(
+    BuildContext context,
+    List<SessionSummary> sessions,
+    DateTime today,
+  ) {
+    final theme = Theme.of(context);
+    final sessionOfDay = {for (final s in sessions) s.day: s.id};
+    // Sessions come newest first; keep that order for the month's list.
+    final inMonth = [
+      for (final s in sessions)
+        if (s.day.year == _month.year && s.day.month == _month.month) s,
+    ];
+    final monthName = formatPeriod(_month, StatsPeriod.month);
+    final volume = inMonth.fold<double>(0, (sum, s) => sum + s.volumeKg);
+
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 88),
+      children: [
+        Card(
+          margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+            child: MonthCalendar(
+              month: _month,
+              today: today,
+              trainingDays: sessionOfDay.keys.toSet(),
+              onMonthChanged: (m) => setState(() => _month = m),
+              onDayTap: (day) => _onDayTap(day, sessionOfDay),
+            ),
+          ),
+        ),
+        if (sessions.isEmpty)
+          const EmptyState(
+            icon: Icons.event_note,
+            text:
+                'No sessions yet.\n'
+                'Tap "Start today" when you get to the gym.',
+          )
+        else ...[
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    inMonth.isEmpty
+                        ? 'No sessions in $monthName'
+                        : '${plural(inMonth.length, 'session')} in $monthName',
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ),
+                if (volume > 0)
+                  Text(
+                    '${formatVolume(volume)} kg',
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          for (final s in inMonth) _SessionTile(session: s, today: today),
+        ],
+      ],
     );
   }
 }

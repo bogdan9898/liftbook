@@ -62,11 +62,13 @@ class EmptyState extends StatelessWidget {
 }
 
 /// Asks "are you sure?" and returns true if the user confirmed.
+/// [destructive] colors the action button red (for deletes).
 Future<bool> confirm(
   BuildContext context, {
   required String title,
   required String message,
   String action = 'Delete',
+  bool destructive = true,
 }) async {
   final result = await showDialog<bool>(
     context: context,
@@ -79,10 +81,12 @@ Future<bool> confirm(
           child: const Text('Cancel'),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.error,
-            foregroundColor: Theme.of(context).colorScheme.onError,
-          ),
+          style: destructive
+              ? FilledButton.styleFrom(
+                  backgroundColor: Theme.of(context).colorScheme.error,
+                  foregroundColor: Theme.of(context).colorScheme.onError,
+                )
+              : null,
           onPressed: () => Navigator.pop(context, true),
           child: Text(action),
         ),

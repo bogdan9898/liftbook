@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liftbook/data/database.dart';
+import 'package:liftbook/logic/calendar.dart';
 import 'package:liftbook/logic/format.dart';
 import 'package:liftbook/logic/search.dart';
 import 'package:liftbook/logic/stats.dart';
@@ -167,6 +168,33 @@ void main() {
 
     test('nonsense finds nothing', () {
       expect(find('zzzzqq'), isEmpty);
+    });
+  });
+
+  group('monthGrid', () {
+    test('December 2026 starts on a Tuesday', () {
+      final cells = monthGrid(DateTime(2026, 12));
+      expect(cells.length % 7, 0);
+      expect(cells[0], isNull); // Monday 30 Nov is not part of December
+      expect(cells[1], DateTime(2026, 12, 1));
+      expect(cells.whereType<DateTime>(), hasLength(31));
+      expect(cells.whereType<DateTime>().last, DateTime(2026, 12, 31));
+    });
+
+    test('a month starting on Monday has no leading blanks', () {
+      // 1 Feb 2027 is a Monday; 28 days fill exactly 4 weeks.
+      final cells = monthGrid(DateTime(2027, 2));
+      expect(cells.first, DateTime(2027, 2, 1));
+      expect(cells, hasLength(28));
+    });
+
+    test('leap February', () {
+      expect(monthGrid(DateTime(2028, 2)).whereType<DateTime>(), hasLength(29));
+    });
+
+    test('addMonths crosses years', () {
+      expect(addMonths(DateTime(2026, 12), 1), DateTime(2027, 1));
+      expect(addMonths(DateTime(2026, 1), -1), DateTime(2025, 12));
     });
   });
 }

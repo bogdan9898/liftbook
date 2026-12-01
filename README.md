@@ -15,6 +15,7 @@ Liftbook is a small offline app. Everything is stored on the phone in a local da
 - **Machines.** Keep a list of the machines you use. Add, rename or delete them. Every machine has a category: **Cables**, **Weight** or **Dumbbells**.
 - **Fuzzy search.** Find a machine by name or category, even with typos or with the words in another order. `presss` finds *Chest press* and *Leg press*, `dumbels` finds every dumbbell exercise, and `press chest` finds *Chest press*.
 - **Sessions.** Each day at the gym is one session. A session holds the machines you trained that day, and each machine holds as many sets as you did.
+- **Training calendar.** The Sessions tab shows a month calendar (weeks start on Monday) with your training days highlighted. Below it are that month's sessions, newest first, with the month's total volume. Swipe or use the arrows to change month.
 - **Sets.** A set is a number of reps and a weight in kg. Add, edit or delete sets. A deleted set can be brought back with **Undo**.
 - **Quick logging.** A new set is prefilled with your last set on that machine, so a repeat set is one tap on **Save**. The **+**/**−** buttons change reps by 1 and weight by 2.5 kg.
 - **Stats per machine.** Tap a machine to see your progress, grouped by **day**, **week** (Monday to Sunday) or **month**:
@@ -28,7 +29,9 @@ Liftbook is a small offline app. Everything is stored on the phone in a local da
 ## How to use
 
 1. **Add your machines.** Open the **Machines** tab and tap **+ Machine**. Enter a name, for example *Lat pulldown*, pick a category and tap **Save**. You can also add machines later, straight from a session.
-2. **Start a session at the gym.** On the **Sessions** tab, tap **Start today**. If today already has a session, the button says **Today's session** and opens it. To log a past day, tap the calendar icon at the top.
+2. **Start a session at the gym.** On the **Sessions** tab, tap **Start today**. If today already has a session, the button says **Today's session** and opens it.
+   - In the calendar, tap a highlighted day to open its session. Tap any other past day to log a session on that day; the app asks first.
+   - Swipe the calendar or use **‹** **›** to change month. **This month** jumps back to the current month.
 3. **Log a machine.** In the session, tap **+ Machine** and pick the machine. Use the search box, or **New machine** if it isn't in your list yet. The set dialog opens right away: enter reps and weight and tap **Save**.
 4. **Log more sets.** Tap **+ Add set** under the machine. The dialog starts with the values of the previous set.
 5. **Fix mistakes.**
