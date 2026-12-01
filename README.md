@@ -24,7 +24,7 @@ Liftbook is a small offline app. Everything is stored on the phone in a local da
   - **History**: every period with its sets, reps, volume and heaviest weight. Tap a day to open that session.
 - **Totals everywhere.** The sessions list shows machines, sets and total volume per day. A session shows the total of each machine and of the whole day.
 - **Safe deletes.** Deleting a machine or a session asks first and tells you how many sets go with it.
-- **Light and dark theme**, following the phone's setting.
+- **Your phone's colors.** On Android 12 and newer the app uses the phone's Material You colors, taken from the wallpaper or the colors chosen in Android's settings. Older phones get an orange theme. Light and dark follow the phone's setting.
 
 ## How to use
 
@@ -38,7 +38,7 @@ Liftbook is a small offline app. Everything is stored on the phone in a local da
    - Tap a set to edit it, or the bin icon to delete it (with **Undo**).
    - **✕** on a machine removes it from that session.
    - The **⋮** menu of a session can change its date or delete it.
-6. **See your progress.** Tap a machine, either in the **Machines** tab or on its card in a session. Switch between **Day**, **Week** and **Month**. Touch and hold a bar or a point to see its exact value.
+6. **See your progress.** Tap a machine, either in the **Machines** tab or on its card in a session. Switch between **Day**, **Week** and **Month**. Tap a bar or a point to see its exact value; tap it again to hide it.
 
 Machines are edited or deleted from the **⋮** menu in the machine list, or with the icons at the top of a machine's stats.
 
@@ -69,6 +69,7 @@ Run the tests with `flutter test`.
 - [drift](https://pub.dev/packages/drift): an SQLite database with typed queries. Screens update by themselves when data changes.
 - [fl_chart](https://pub.dev/packages/fl_chart): the volume and heaviest-weight charts.
 - [fuzzy](https://pub.dev/packages/fuzzy): fuzzy search, a Dart port of Fuse.js.
+- [dynamic_color](https://pub.dev/packages/dynamic_color): the phone's Material You colors.
 
 ```
 lib/

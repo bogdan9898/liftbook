@@ -196,7 +196,7 @@ class _PeriodTile extends StatelessWidget {
   }
 }
 
-class _ChartCard extends StatelessWidget {
+class _ChartCard extends StatefulWidget {
   const _ChartCard({
     required this.title,
     required this.caption,
@@ -212,6 +212,38 @@ class _ChartCard extends StatelessWidget {
   final StatsPeriod period;
   final double Function(PeriodStats) value;
   final bool bars;
+
+  @override
+  State<_ChartCard> createState() => _ChartCardState();
+}
+
+/// Tapping a bar or point keeps its value shown until the next tap: a tap on
+/// the same period, or on empty chart space, hides it again.
+class _ChartCardState extends State<_ChartCard> {
+  /// Index in [_ChartCard.periods] of the period whose value is shown.
+  int? _selected;
+
+  List<PeriodStats> get periods => widget.periods;
+  StatsPeriod get period => widget.period;
+  double value(PeriodStats p) => widget.value(p);
+  bool get bars => widget.bars;
+
+  @override
+  void didUpdateWidget(_ChartCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Another grouping or other data: the index would point elsewhere.
+    if (oldWidget.period != widget.period ||
+        oldWidget.periods.length != widget.periods.length) {
+      _selected = null;
+    }
+  }
+
+  void _onTap(FlTouchEvent event, int? index) {
+    if (event is! FlTapUpEvent) return;
+    setState(
+      () => _selected = (index == null || index == _selected) ? null : index,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -285,6 +317,28 @@ class _ChartCard extends StatelessWidget {
         '${formatPeriodShort(periods[i].start, period)}\n'
         '${bars ? formatVolume(value(periods[i])) : formatKg(value(periods[i]))} kg';
 
+    final line = LineChartBarData(
+      showingIndicators: [?_selected],
+      spots: [
+        for (var i = 0; i < periods.length; i++)
+          FlSpot(i.toDouble(), value(periods[i])),
+      ],
+      color: colors.tertiary,
+      barWidth: 3,
+      dotData: FlDotData(
+        getDotPainter: (spot, percent, bar, index) => FlDotCirclePainter(
+          radius: 4,
+          color: colors.tertiary,
+          strokeWidth: 2,
+          strokeColor: colors.surface,
+        ),
+      ),
+      belowBarData: BarAreaData(
+        show: true,
+        color: colors.tertiary.withValues(alpha: 0.12),
+      ),
+    );
+
     final Widget chart = bars
         ? BarChart(
             BarChartData(
@@ -294,7 +348,14 @@ class _ChartCard extends StatelessWidget {
               gridData: grid,
               borderData: FlBorderData(show: false),
               barTouchData: BarTouchData(
+                handleBuiltInTouches: false,
+                // Count taps anywhere in a bar's column, not only on the bar.
+                allowTouchBarBackDraw: true,
+                touchCallback: (event, response) =>
+                    _onTap(event, response?.spot?.touchedBarGroupIndex),
                 touchTooltipData: BarTouchTooltipData(
+                  fitInsideHorizontally: true,
+                  fitInsideVertically: true,
                   getTooltipColor: (_) => colors.inverseSurface,
                   getTooltipItem: (group, i, rod, j) =>
                       BarTooltipItem(tooltip(group.x), tooltipStyle!),
@@ -304,10 +365,19 @@ class _ChartCard extends StatelessWidget {
                 for (var i = 0; i < periods.length; i++)
                   BarChartGroupData(
                     x: i,
+                    showingTooltipIndicators: i == _selected ? [0] : [],
                     barRods: [
                       BarChartRodData(
                         toY: value(periods[i]),
-                        color: colors.primary,
+                        // While one bar is selected, fade the others.
+                        color: _selected == null || i == _selected
+                            ? colors.primary
+                            : colors.primary.withValues(alpha: 0.4),
+                        backDrawRodData: BackgroundBarChartRodData(
+                          show: true,
+                          toY: maxY,
+                          color: Colors.transparent,
+                        ),
                         width: periods.length > 8 ? 12 : 20,
                         borderRadius: const BorderRadius.vertical(
                           top: Radius.circular(4),
@@ -320,6 +390,12 @@ class _ChartCard extends StatelessWidget {
           )
         : LineChart(
             LineChartData(
+              showingTooltipIndicators: [
+                if (_selected != null)
+                  ShowingTooltipIndicators([
+                    LineBarSpot(line, 0, line.spots[_selected!]),
+                  ]),
+              ],
               maxY: maxY,
               minY: minY,
               minX: -0.5,
@@ -328,7 +404,16 @@ class _ChartCard extends StatelessWidget {
               gridData: grid,
               borderData: FlBorderData(show: false),
               lineTouchData: LineTouchData(
+                handleBuiltInTouches: false,
+                // A tap anywhere within ~30 px of a point's column selects it.
+                touchSpotThreshold: 30,
+                touchCallback: (event, response) => _onTap(
+                  event,
+                  response?.lineBarSpots?.firstOrNull?.spotIndex,
+                ),
                 touchTooltipData: LineTouchTooltipData(
+                  fitInsideHorizontally: true,
+                  fitInsideVertically: true,
                   getTooltipColor: (_) => colors.inverseSurface,
                   getTooltipItems: (spots) => [
                     for (final s in spots)
@@ -336,29 +421,7 @@ class _ChartCard extends StatelessWidget {
                   ],
                 ),
               ),
-              lineBarsData: [
-                LineChartBarData(
-                  spots: [
-                    for (var i = 0; i < periods.length; i++)
-                      FlSpot(i.toDouble(), value(periods[i])),
-                  ],
-                  color: colors.tertiary,
-                  barWidth: 3,
-                  dotData: FlDotData(
-                    getDotPainter: (spot, percent, bar, index) =>
-                        FlDotCirclePainter(
-                          radius: 4,
-                          color: colors.tertiary,
-                          strokeWidth: 2,
-                          strokeColor: colors.surface,
-                        ),
-                  ),
-                  belowBarData: BarAreaData(
-                    show: true,
-                    color: colors.tertiary.withValues(alpha: 0.12),
-                  ),
-                ),
-              ],
+              lineBarsData: [line],
             ),
           );
 
@@ -371,11 +434,11 @@ class _ChartCard extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(left: 4),
-              child: Text(title, style: theme.textTheme.titleSmall),
+              child: Text(widget.title, style: theme.textTheme.titleSmall),
             ),
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 12),
-              child: Text(caption, style: labelStyle),
+              child: Text(widget.caption, style: labelStyle),
             ),
             SizedBox(height: 180, child: chart),
           ],

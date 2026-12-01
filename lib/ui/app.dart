@@ -1,3 +1,4 @@
+import 'package:dynamic_color/dynamic_color.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
@@ -26,10 +27,13 @@ class LiftbookApp extends StatelessWidget {
 
   final AppDatabase database;
 
-  static const _seed = Color(0xFFE8590C);
+  /// Used when the phone has no Material You colors (Android 11 and older).
+  static const _fallbackSeed = Color(0xFFE8590C);
 
-  ThemeData _theme(Brightness brightness) => ThemeData(
-    colorScheme: ColorScheme.fromSeed(seedColor: _seed, brightness: brightness),
+  ThemeData _theme(ColorScheme? system, Brightness brightness) => ThemeData(
+    colorScheme:
+        system ??
+        ColorScheme.fromSeed(seedColor: _fallbackSeed, brightness: brightness),
     useMaterial3: true,
   );
 
@@ -37,12 +41,16 @@ class LiftbookApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return DatabaseScope(
       database: database,
-      child: MaterialApp(
-        title: 'Liftbook',
-        debugShowCheckedModeBanner: false,
-        theme: _theme(Brightness.light),
-        darkTheme: _theme(Brightness.dark),
-        home: const HomeScreen(),
+      // Material You: the phone's own colors (from the wallpaper or the
+      // colors picked in Android's settings).
+      child: DynamicColorBuilder(
+        builder: (lightSystem, darkSystem) => MaterialApp(
+          title: 'Liftbook',
+          debugShowCheckedModeBanner: false,
+          theme: _theme(lightSystem, Brightness.light),
+          darkTheme: _theme(darkSystem, Brightness.dark),
+          home: const HomeScreen(),
+        ),
       ),
     );
   }
