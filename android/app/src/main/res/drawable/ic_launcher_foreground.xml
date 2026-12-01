@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Liftbook launcher icon: a white dumbbell, tilted 45°, inside the
+     adaptive icon's 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-45">
+        <!-- handle -->
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M40,51.5h28v5h-28z" />
+        <!-- inner plates -->
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M36,38h6a2,2 0,0 1,2 2v28a2,2 0,0 1,-2 2h-6a2,2 0,0 1,-2 -2v-28a2,2 0,0 1,2 -2z" />
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M66,38h6a2,2 0,0 1,2 2v28a2,2 0,0 1,-2 2h-6a2,2 0,0 1,-2 -2v-28a2,2 0,0 1,2 -2z" />
+        <!-- outer plates -->
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M29.5,44h3a1.5,1.5 0,0 1,1.5 1.5v17a1.5,1.5 0,0 1,-1.5 1.5h-3a1.5,1.5 0,0 1,-1.5 -1.5v-17a1.5,1.5 0,0 1,1.5 -1.5z" />
+        <path android:fillColor="#FFFFFF"
+            android:pathData="M75.5,44h3a1.5,1.5 0,0 1,1.5 1.5v17a1.5,1.5 0,0 1,-1.5 1.5h-3a1.5,1.5 0,0 1,-1.5 -1.5v-17a1.5,1.5 0,0 1,1.5 -1.5z" />
+    </group>
+</vector>
