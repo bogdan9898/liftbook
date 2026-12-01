@@ -3,9 +3,9 @@
 Personal gym tracker for Android: log sets, reps and weight per machine, and see your progress by day, week and month.
 
 <p align="center">
-  <img src="docs/screenshots/session.png" width="300" alt="A gym session: each machine with its sets of reps and weight">
+  <img src="docs/screenshots/sessions.png" width="300" alt="Sessions tab: month calendar with training days highlighted, total energy lifted, and the month's sessions">
   &nbsp;&nbsp;
-  <img src="docs/screenshots/stats.png" width="300" alt="Machine stats: weekly total volume and heaviest weight charts">
+  <img src="docs/screenshots/stats.png" width="300" alt="Machine stats: weekly heaviest-weight chart and the best set of each week">
 </p>
 
 Liftbook is a small offline app. Everything is stored on the phone in a local database. There is no account, no server and no internet access.
@@ -19,9 +19,9 @@ Liftbook is a small offline app. Everything is stored on the phone in a local da
 - **Sets.** A set is a number of reps and a weight in kg. Add, edit or delete sets. A deleted set can be brought back with **Undo**.
 - **Quick logging.** A new set is prefilled with your last set on that machine, so a repeat set is one tap on **Save**. The **+**/**−** buttons change reps by 1 and weight by 2.5 kg.
 - **Stats per machine.** Tap a machine to see your progress, grouped by **day**, **week** (Monday to Sunday) or **month**:
-  - **Total volume**: reps × kg added up over all sets, as a bar chart.
-  - **Heaviest weight**: the most kg lifted in a single set, as a line chart.
-  - **History**: every period with its sets, reps, volume and heaviest weight. Tap a day to open that session.
+  - **Heaviest weight**: a line chart of the most kg lifted in a single set.
+  - **History**: the best set of every period, for example *55 kg × 8*: the heaviest weight and the most reps done with it. So 55 kg × 5 and later 55 kg × 10 show as progress. Tap a day to open that session.
+- **Energy lifted, for fun.** The Sessions tab shows how much energy you've lifted in all sessions, for example *606 kJ*. Tap it for a page that explains what a joule is and how the number is estimated: every rep lifts the weight about 0.5 m. It also puts the number in perspective with everyday examples: lifting a car, carrying a person up a building, boiling water, lighting a bulb, running a kettle, and bananas' worth of food energy.
 - **Totals everywhere.** The sessions list shows machines, sets and total volume per day. A session shows the total of each machine and of the whole day.
 - **Safe deletes.** Deleting a machine or a session asks first and tells you how many sets go with it.
 - **Your phone's colors.** On Android 12 and newer the app uses the phone's Material You colors, taken from the wallpaper or the colors chosen in Android's settings. Older phones get an orange theme. Light and dark follow the phone's setting.
@@ -38,7 +38,7 @@ Liftbook is a small offline app. Everything is stored on the phone in a local da
    - Tap a set to edit it, or the bin icon to delete it (with **Undo**).
    - **✕** on a machine removes it from that session.
    - The **⋮** menu of a session can change its date or delete it.
-6. **See your progress.** Tap a machine, either in the **Machines** tab or on its card in a session. Switch between **Day**, **Week** and **Month**. Tap a bar or a point to see its exact value; tap it again to hide it.
+6. **See your progress.** Tap a machine, either in the **Machines** tab or on its card in a session. Switch between **Day**, **Week** and **Month**. Tap a point on the chart to see its best set; tap it again to hide it.
 
 Machines are edited or deleted from the **⋮** menu in the machine list, or with the icons at the top of a machine's stats.
 
@@ -67,14 +67,14 @@ Run the tests with `flutter test`.
 
 - [Flutter](https://flutter.dev) with Material 3, Android only.
 - [drift](https://pub.dev/packages/drift): an SQLite database with typed queries. Screens update by themselves when data changes.
-- [fl_chart](https://pub.dev/packages/fl_chart): the volume and heaviest-weight charts.
+- [fl_chart](https://pub.dev/packages/fl_chart): the heaviest-weight chart.
 - [fuzzy](https://pub.dev/packages/fuzzy): fuzzy search, a Dart port of Fuse.js.
 - [dynamic_color](https://pub.dev/packages/dynamic_color): the phone's Material You colors.
 
 ```
 lib/
   data/       database tables and queries (machines, sessions, entries, sets)
-  logic/      stats grouping, search, number and date formatting
+  logic/      stats grouping, calendar, energy estimate, search, formatting
   ui/         screens and dialogs
 test/         database and logic tests
 ```

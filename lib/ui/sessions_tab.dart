@@ -1,9 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
+import '../logic/energy.dart';
 import '../logic/format.dart';
 import '../logic/stats.dart';
 import 'app.dart';
+import 'energy_screen.dart';
 import 'month_calendar.dart';
 import 'session_screen.dart';
 import 'widgets.dart';
@@ -113,6 +115,7 @@ class _SessionsTabState extends State<SessionsTab> {
             ),
           ),
         ),
+        _EnergyTile(sessions: sessions),
         if (sessions.isEmpty)
           const EmptyState(
             icon: Icons.event_note,
@@ -186,6 +189,39 @@ class _SessionTile extends StatelessWidget {
         context,
         MaterialPageRoute<void>(
           builder: (_) => SessionScreen(sessionId: session.id),
+        ),
+      ),
+    );
+  }
+}
+
+/// "687 kJ lifted": all the energy lifted so far. Opens the energy page.
+class _EnergyTile extends StatelessWidget {
+  const _EnergyTile({required this.sessions});
+
+  final List<SessionSummary> sessions;
+
+  @override
+  Widget build(BuildContext context) {
+    final volume = sessions.fold<double>(0, (sum, s) => sum + s.volumeKg);
+    if (volume <= 0) return const SizedBox.shrink();
+    final count = sessions.where((s) => s.setCount > 0).length;
+    final colors = Theme.of(context).colorScheme;
+    return Card(
+      margin: const EdgeInsets.fromLTRB(12, 0, 12, 8),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        leading: CircleAvatar(
+          backgroundColor: colors.primaryContainer,
+          foregroundColor: colors.onPrimaryContainer,
+          child: const Icon(Icons.bolt),
+        ),
+        title: Text('${formatEnergy(joulesFromVolume(volume))} lifted'),
+        subtitle: Text('In ${plural(count, 'session')} · what does that mean?'),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const EnergyScreen()),
         ),
       ),
     );

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liftbook/data/database.dart';
 import 'package:liftbook/logic/calendar.dart';
+import 'package:liftbook/logic/energy.dart';
 import 'package:liftbook/logic/format.dart';
 import 'package:liftbook/logic/search.dart';
 import 'package:liftbook/logic/stats.dart';
@@ -46,12 +47,14 @@ void main() {
     });
   });
 
-  test('groupByPeriod sums volume and keeps the heaviest weight', () {
+  test('groupByPeriod keeps the best set of each period', () {
     final sets = [
       set(DateTime(2026, 11, 30), 10, 40, 1), // Mon
-      set(DateTime(2026, 11, 30), 8, 45, 1),
+      set(DateTime(2026, 11, 30), 6, 45, 1),
+      set(DateTime(2026, 11, 30), 8, 45, 1), // more reps at the same top
+      set(DateTime(2026, 11, 30), 5, 45, 1),
       set(DateTime(2026, 12, 2), 6, 50, 2), // Wed, same week
-      set(DateTime(2026, 12, 8), 10, 42.5, 3), // next week
+      set(DateTime(2026, 12, 8), 12, 42.5, 3), // next week
     ];
 
     final days = groupByPeriod(sets, StatsPeriod.day);
@@ -60,24 +63,21 @@ void main() {
       DateTime(2026, 12, 2),
       DateTime(2026, 12, 8),
     ]);
-    expect(days[0].volumeKg, 10 * 40 + 8 * 45);
-    expect(days[0].heaviestKg, 45);
-    expect(days[0].setCount, 2);
-    expect(days[0].repCount, 18);
+    expect((days[0].heaviestKg, days[0].repsAtHeaviest), (45.0, 8));
     expect(days[1].sessionId, 2);
 
     final weeks = groupByPeriod(sets, StatsPeriod.week);
     expect(weeks, hasLength(2));
-    expect(weeks[0].volumeKg, 10 * 40 + 8 * 45 + 6 * 50);
-    expect(weeks[0].heaviestKg, 50);
+    expect((weeks[0].heaviestKg, weeks[0].repsAtHeaviest), (50.0, 6));
     expect(weeks[0].sessionId, isNull);
+    expect((weeks[1].heaviestKg, weeks[1].repsAtHeaviest), (42.5, 12));
 
     final months = groupByPeriod(sets, StatsPeriod.month);
     expect(months.map((p) => p.start), [
       DateTime(2026, 11),
       DateTime(2026, 12),
     ]);
-    expect(months[1].volumeKg, 6 * 50 + 10 * 42.5);
+    expect((months[1].heaviestKg, months[1].repsAtHeaviest), (50.0, 6));
   });
 
   test('groupByPeriod of nothing is empty', () {
@@ -92,6 +92,11 @@ void main() {
       expect(formatKg(12345), '12,345');
       expect(formatKg(1234567.5), '1,234,567.5');
       expect(formatKg(0), '0');
+    });
+
+    test('formatBestSet', () {
+      expect(formatBestSet(55, 8), '55 kg × 8');
+      expect(formatBestSet(52.5, 10), '52.5 kg × 10');
     });
 
     test('parseKg and parseReps', () {
@@ -195,6 +200,46 @@ void main() {
     test('addMonths crosses years', () {
       expect(addMonths(DateTime(2026, 12), 1), DateTime(2027, 1));
       expect(addMonths(DateTime(2026, 1), -1), DateTime(2025, 12));
+    });
+  });
+
+  group('energy', () {
+    test('one rep of 40 kg lifted 0.5 m', () {
+      expect(joulesPerRep(40), closeTo(196.133, 0.001));
+      expect(joulesFromVolume(10 * 40), closeTo(1961.33, 0.01));
+    });
+
+    test('formatEnergy picks the unit', () {
+      expect(formatEnergy(850), '850 J');
+      expect(formatEnergy(4250), '4.3 kJ');
+      expect(formatEnergy(686700), '687 kJ');
+      expect(formatEnergy(1234567), '1.2 MJ');
+    });
+
+    test('formatAmount and formatDuration', () {
+      expect(formatAmount(0.256), '0.26');
+      expect(formatAmount(2.0), '2');
+      expect(formatAmount(45.4), '45');
+      expect(formatAmount(1234.4), '1,234');
+      expect(formatDuration(30), '30 seconds');
+      expect(formatDuration(600), '10 minutes');
+      expect(formatDuration(3.5 * 3600), '3.5 hours');
+      expect(formatDuration(4 * 86400), '4 days');
+    });
+
+    test('examples are worked out from the total', () {
+      final banana = everydayExamples(4184 * 105).last; // exactly one
+      expect(banana.headline, 'Match the food energy of 1 banana');
+      final car = everydayExamples(1500 * standardGravity * 2).first;
+      expect(car.headline, 'Lift a car 2 m into the air');
+      final water = everydayExamples(4184 * 80 * 3)[2];
+      expect(water.headline, 'Bring 3 liters of water to the boil');
+    });
+
+    test('body energy range uses 18-23 % efficiency', () {
+      expect(bodyEfficiencyText(), '18–23 %');
+      // 4184 J = 1 kcal: 1 / 0.23 = 4.3 and 1 / 0.18 = 5.6
+      expect(bodyKcalRangeText(4184), '4.3–5.6 kcal');
     });
   });
 }

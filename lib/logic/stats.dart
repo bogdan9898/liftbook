@@ -9,21 +9,18 @@ enum StatsPeriod {
   final String label;
 }
 
-/// Totals of one machine over one day, week or month.
+/// The best set of one machine in one day, week or month.
 class PeriodStats {
   PeriodStats(this.start);
 
   /// First day of the period (weeks start on Monday).
   final DateTime start;
 
-  /// Sum of reps × kg over all sets.
-  double volumeKg = 0;
-
   /// Heaviest weight of any set.
   double heaviestKg = 0;
 
-  int setCount = 0;
-  int repCount = 0;
+  /// Most reps done at [heaviestKg] (so 55 kg × 5 and 55 kg × 10 differ).
+  int repsAtHeaviest = 0;
 
   /// The session of a day period (used to open it from the stats screen).
   int? sessionId;
@@ -43,17 +40,20 @@ DateTime periodStart(DateTime day, StatsPeriod period) {
   }
 }
 
-/// Groups a machine's sets into periods, oldest first. Only periods with at
-/// least one set are returned.
+/// Groups a machine's sets into periods with their best set, oldest first.
+/// Only periods with at least one set are returned.
 List<PeriodStats> groupByPeriod(List<SetRecord> sets, StatsPeriod period) {
   final byStart = <DateTime, PeriodStats>{};
   for (final set in sets) {
     final start = periodStart(set.day, period);
     final stats = byStart.putIfAbsent(start, () => PeriodStats(start));
-    stats.volumeKg += set.reps * set.weightKg;
-    if (set.weightKg > stats.heaviestKg) stats.heaviestKg = set.weightKg;
-    stats.setCount += 1;
-    stats.repCount += set.reps;
+    if (set.weightKg > stats.heaviestKg) {
+      stats.heaviestKg = set.weightKg;
+      stats.repsAtHeaviest = set.reps;
+    } else if (set.weightKg == stats.heaviestKg &&
+        set.reps > stats.repsAtHeaviest) {
+      stats.repsAtHeaviest = set.reps;
+    }
     if (period == StatsPeriod.day) stats.sessionId = set.sessionId;
   }
   return byStart.values.toList()..sort((a, b) => a.start.compareTo(b.start));

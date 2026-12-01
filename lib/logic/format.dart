@@ -89,6 +89,9 @@ String _thousands(int n) {
 /// A volume total in whole kg without the unit: "12,346".
 String formatVolume(double kg) => formatKg(kg.roundToDouble());
 
+/// A set's weight and reps: "55 kg × 8".
+String formatBestSet(double kg, int reps) => '${formatKg(kg)} kg × $reps';
+
 /// Parses a weight typed by the user; accepts "42.5" and "42,5".
 double? parseKg(String text) {
   final value = double.tryParse(text.trim().replaceAll(',', '.'));

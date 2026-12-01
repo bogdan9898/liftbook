@@ -126,22 +126,7 @@ class _MachineStatsScreenState extends State<MachineStatsScreen> {
           ),
         ),
         const SizedBox(height: 8),
-        _ChartCard(
-          title: 'Total volume (kg)',
-          caption: chartCaption,
-          periods: charted,
-          period: _period,
-          value: (p) => p.volumeKg,
-          bars: true,
-        ),
-        _ChartCard(
-          title: 'Heaviest weight (kg)',
-          caption: chartCaption,
-          periods: charted,
-          period: _period,
-          value: (p) => p.heaviestKg,
-          bars: false,
-        ),
+        _WeightChart(periods: charted, period: _period, caption: chartCaption),
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 4),
           child: Text('History', style: theme.textTheme.titleMedium),
@@ -165,24 +150,9 @@ class _PeriodTile extends StatelessWidget {
     final sessionId = stats.sessionId;
     return ListTile(
       title: Text(formatPeriod(stats.start, period)),
-      subtitle: Text(
-        '${plural(stats.setCount, 'set')} · ${plural(stats.repCount, 'rep')}',
-      ),
-      trailing: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          Text(
-            '${formatVolume(stats.volumeKg)} kg',
-            style: theme.textTheme.titleSmall,
-          ),
-          Text(
-            'max ${formatKg(stats.heaviestKg)} kg',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
+      trailing: Text(
+        formatBestSet(stats.heaviestKg, stats.repsAtHeaviest),
+        style: theme.textTheme.titleSmall,
       ),
       onTap: sessionId == null
           ? null
@@ -196,40 +166,32 @@ class _PeriodTile extends StatelessWidget {
   }
 }
 
-class _ChartCard extends StatefulWidget {
-  const _ChartCard({
-    required this.title,
-    required this.caption,
+/// Line chart of the heaviest weight per period. Tapping a point keeps its
+/// best set shown until the next tap: a tap on the same point, or on empty
+/// chart space, hides it again.
+class _WeightChart extends StatefulWidget {
+  const _WeightChart({
     required this.periods,
     required this.period,
-    required this.value,
-    required this.bars,
+    required this.caption,
   });
 
-  final String title;
-  final String caption;
   final List<PeriodStats> periods;
   final StatsPeriod period;
-  final double Function(PeriodStats) value;
-  final bool bars;
+  final String caption;
 
   @override
-  State<_ChartCard> createState() => _ChartCardState();
+  State<_WeightChart> createState() => _WeightChartState();
 }
 
-/// Tapping a bar or point keeps its value shown until the next tap: a tap on
-/// the same period, or on empty chart space, hides it again.
-class _ChartCardState extends State<_ChartCard> {
-  /// Index in [_ChartCard.periods] of the period whose value is shown.
+class _WeightChartState extends State<_WeightChart> {
+  /// Index in [_WeightChart.periods] of the point whose value is shown.
   int? _selected;
 
   List<PeriodStats> get periods => widget.periods;
-  StatsPeriod get period => widget.period;
-  double value(PeriodStats p) => widget.value(p);
-  bool get bars => widget.bars;
 
   @override
-  void didUpdateWidget(_ChartCard oldWidget) {
+  void didUpdateWidget(_WeightChart oldWidget) {
     super.didUpdateWidget(oldWidget);
     // Another grouping or other data: the index would point elsewhere.
     if (oldWidget.period != widget.period ||
@@ -249,181 +211,127 @@ class _ChartCardState extends State<_ChartCard> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final maxValue = periods.map(value).fold<double>(0, math.max);
+    final weights = [for (final p in periods) p.heaviestKg];
+    final maxValue = weights.fold<double>(0, math.max);
     final maxY = maxValue == 0 ? 1.0 : maxValue * 1.15;
-    // Volume bars start at 0; the weight line starts a bit below the lowest
-    // weight, so progress (e.g. 47.5 → 55 kg) is visible.
-    final minValue = periods.map(value).fold<double>(maxValue, math.min);
-    final minY = bars ? 0.0 : _niceFloor(minValue * 0.8);
+    // Start a bit below the lowest weight, so progress (e.g. 47.5 → 55 kg)
+    // is visible instead of a flat line far above 0.
+    final minY = _niceFloor(weights.fold<double>(maxValue, math.min) * 0.8);
     final labelStyle = theme.textTheme.labelSmall?.copyWith(
       color: colors.onSurfaceVariant,
     );
     // Show at most ~6 labels under the chart so they don't overlap.
     final labelEvery = (periods.length / 6).ceil();
-
-    final titles = FlTitlesData(
-      topTitles: const AxisTitles(),
-      rightTitles: const AxisTitles(),
-      leftTitles: AxisTitles(
-        sideTitles: SideTitles(
-          showTitles: true,
-          reservedSize: 44,
-          // Skip the top label, and the bottom one unless it is 0: they
-          // sit off the axis grid and crowd the next label.
-          getTitlesWidget: (v, meta) =>
-              v == meta.max || (v == meta.min && v != 0)
-              ? const SizedBox.shrink()
-              : SideTitleWidget(
-                  meta: meta,
-                  child: Text(_compact(v), style: labelStyle),
-                ),
-        ),
-      ),
-      bottomTitles: AxisTitles(
-        sideTitles: SideTitles(
-          showTitles: true,
-          reservedSize: 24,
-          interval: 1,
-          getTitlesWidget: (v, meta) {
-            final i = v.round();
-            final fromEnd = periods.length - 1 - i;
-            if (i < 0 ||
-                i >= periods.length ||
-                fromEnd % labelEvery != 0 ||
-                v != i.toDouble()) {
-              return const SizedBox.shrink();
-            }
-            return SideTitleWidget(
-              meta: meta,
-              child: Text(
-                formatPeriodShort(periods[i].start, period),
-                style: labelStyle,
-              ),
-            );
-          },
-        ),
-      ),
-    );
-    final grid = FlGridData(
-      drawVerticalLine: false,
-      getDrawingHorizontalLine: (_) =>
-          FlLine(color: colors.outlineVariant, strokeWidth: 0.5),
-    );
     final tooltipStyle = theme.textTheme.labelMedium?.copyWith(
       color: colors.onInverseSurface,
     );
-
-    String tooltip(int i) =>
-        '${formatPeriodShort(periods[i].start, period)}\n'
-        '${bars ? formatVolume(value(periods[i])) : formatKg(value(periods[i]))} kg';
 
     final line = LineChartBarData(
       showingIndicators: [?_selected],
       spots: [
         for (var i = 0; i < periods.length; i++)
-          FlSpot(i.toDouble(), value(periods[i])),
+          FlSpot(i.toDouble(), weights[i]),
       ],
-      color: colors.tertiary,
+      color: colors.primary,
       barWidth: 3,
       dotData: FlDotData(
         getDotPainter: (spot, percent, bar, index) => FlDotCirclePainter(
           radius: 4,
-          color: colors.tertiary,
+          color: colors.primary,
           strokeWidth: 2,
           strokeColor: colors.surface,
         ),
       ),
       belowBarData: BarAreaData(
         show: true,
-        color: colors.tertiary.withValues(alpha: 0.12),
+        color: colors.primary.withValues(alpha: 0.12),
       ),
     );
 
-    final Widget chart = bars
-        ? BarChart(
-            BarChartData(
-              maxY: maxY,
-              minY: 0,
-              titlesData: titles,
-              gridData: grid,
-              borderData: FlBorderData(show: false),
-              barTouchData: BarTouchData(
-                handleBuiltInTouches: false,
-                // Count taps anywhere in a bar's column, not only on the bar.
-                allowTouchBarBackDraw: true,
-                touchCallback: (event, response) =>
-                    _onTap(event, response?.spot?.touchedBarGroupIndex),
-                touchTooltipData: BarTouchTooltipData(
-                  fitInsideHorizontally: true,
-                  fitInsideVertically: true,
-                  getTooltipColor: (_) => colors.inverseSurface,
-                  getTooltipItem: (group, i, rod, j) =>
-                      BarTooltipItem(tooltip(group.x), tooltipStyle!),
-                ),
-              ),
-              barGroups: [
-                for (var i = 0; i < periods.length; i++)
-                  BarChartGroupData(
-                    x: i,
-                    showingTooltipIndicators: i == _selected ? [0] : [],
-                    barRods: [
-                      BarChartRodData(
-                        toY: value(periods[i]),
-                        // While one bar is selected, fade the others.
-                        color: _selected == null || i == _selected
-                            ? colors.primary
-                            : colors.primary.withValues(alpha: 0.4),
-                        backDrawRodData: BackgroundBarChartRodData(
-                          show: true,
-                          toY: maxY,
-                          color: Colors.transparent,
-                        ),
-                        width: periods.length > 8 ? 12 : 20,
-                        borderRadius: const BorderRadius.vertical(
-                          top: Radius.circular(4),
-                        ),
-                      ),
-                    ],
+    final chart = LineChart(
+      LineChartData(
+        maxY: maxY,
+        minY: minY,
+        minX: -0.5,
+        maxX: periods.length - 0.5,
+        borderData: FlBorderData(show: false),
+        gridData: FlGridData(
+          drawVerticalLine: false,
+          getDrawingHorizontalLine: (_) =>
+              FlLine(color: colors.outlineVariant, strokeWidth: 0.5),
+        ),
+        titlesData: FlTitlesData(
+          topTitles: const AxisTitles(),
+          rightTitles: const AxisTitles(),
+          leftTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 44,
+              // Skip the top and bottom labels: they sit off the axis grid
+              // and crowd the next label.
+              getTitlesWidget: (v, meta) =>
+                  v == meta.max || (v == meta.min && v != 0)
+                  ? const SizedBox.shrink()
+                  : SideTitleWidget(
+                      meta: meta,
+                      child: Text(formatKg(v), style: labelStyle),
+                    ),
+            ),
+          ),
+          bottomTitles: AxisTitles(
+            sideTitles: SideTitles(
+              showTitles: true,
+              reservedSize: 24,
+              interval: 1,
+              getTitlesWidget: (v, meta) {
+                final i = v.round();
+                final fromEnd = periods.length - 1 - i;
+                if (i < 0 ||
+                    i >= periods.length ||
+                    fromEnd % labelEvery != 0 ||
+                    v != i.toDouble()) {
+                  return const SizedBox.shrink();
+                }
+                return SideTitleWidget(
+                  meta: meta,
+                  child: Text(
+                    formatPeriodShort(periods[i].start, widget.period),
+                    style: labelStyle,
                   ),
-              ],
+                );
+              },
             ),
-          )
-        : LineChart(
-            LineChartData(
-              showingTooltipIndicators: [
-                if (_selected != null)
-                  ShowingTooltipIndicators([
-                    LineBarSpot(line, 0, line.spots[_selected!]),
-                  ]),
-              ],
-              maxY: maxY,
-              minY: minY,
-              minX: -0.5,
-              maxX: periods.length - 0.5,
-              titlesData: titles,
-              gridData: grid,
-              borderData: FlBorderData(show: false),
-              lineTouchData: LineTouchData(
-                handleBuiltInTouches: false,
-                // A tap anywhere within ~30 px of a point's column selects it.
-                touchSpotThreshold: 30,
-                touchCallback: (event, response) => _onTap(
-                  event,
-                  response?.lineBarSpots?.firstOrNull?.spotIndex,
+          ),
+        ),
+        showingTooltipIndicators: [
+          if (_selected != null)
+            ShowingTooltipIndicators([
+              LineBarSpot(line, 0, line.spots[_selected!]),
+            ]),
+        ],
+        lineTouchData: LineTouchData(
+          handleBuiltInTouches: false,
+          // A tap within ~30 px of a point's column selects it.
+          touchSpotThreshold: 30,
+          touchCallback: (event, response) =>
+              _onTap(event, response?.lineBarSpots?.firstOrNull?.spotIndex),
+          touchTooltipData: LineTouchTooltipData(
+            fitInsideHorizontally: true,
+            fitInsideVertically: true,
+            getTooltipColor: (_) => colors.inverseSurface,
+            getTooltipItems: (spots) => [
+              for (final s in spots)
+                LineTooltipItem(
+                  '${formatPeriodShort(periods[s.spotIndex].start, widget.period)}\n'
+                  '${formatBestSet(periods[s.spotIndex].heaviestKg, periods[s.spotIndex].repsAtHeaviest)}',
+                  tooltipStyle!,
                 ),
-                touchTooltipData: LineTouchTooltipData(
-                  fitInsideHorizontally: true,
-                  fitInsideVertically: true,
-                  getTooltipColor: (_) => colors.inverseSurface,
-                  getTooltipItems: (spots) => [
-                    for (final s in spots)
-                      LineTooltipItem(tooltip(s.x.round()), tooltipStyle!),
-                  ],
-                ),
-              ),
-              lineBarsData: [line],
-            ),
-          );
+            ],
+          ),
+        ),
+        lineBarsData: [line],
+      ),
+    );
 
     return Card(
       margin: const EdgeInsets.fromLTRB(16, 8, 16, 0),
@@ -434,13 +342,16 @@ class _ChartCardState extends State<_ChartCard> {
           children: [
             Padding(
               padding: const EdgeInsets.only(left: 4),
-              child: Text(widget.title, style: theme.textTheme.titleSmall),
+              child: Text(
+                'Heaviest weight (kg)',
+                style: theme.textTheme.titleSmall,
+              ),
             ),
             Padding(
               padding: const EdgeInsets.only(left: 4, bottom: 12),
               child: Text(widget.caption, style: labelStyle),
             ),
-            SizedBox(height: 180, child: chart),
+            SizedBox(height: 200, child: chart),
           ],
         ),
       ),
@@ -453,14 +364,4 @@ double _niceFloor(double v) {
   if (v <= 0) return 0;
   final step = v >= 100 ? 10.0 : (v >= 20 ? 5.0 : 1.0);
   return (v / step).floor() * step;
-}
-
-/// "950", "1.2k", "15k" for the chart's left axis.
-String _compact(double v) {
-  if (v >= 10000) return '${(v / 1000).round()}k';
-  if (v >= 1000) {
-    final k = (v / 100).round() / 10;
-    return '${k == k.roundToDouble() ? k.round() : k}k';
-  }
-  return formatKg(v);
 }
