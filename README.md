@@ -1,17 +1,84 @@
-# liftbook
+# Liftbook
 
-Personal gym tracker
+Personal gym tracker for Android: log sets, reps and weight per machine, and see your progress by day, week and month.
 
-## Getting Started
+<p align="center">
+  <img src="docs/screenshots/session.png" width="300" alt="A gym session: each machine with its sets of reps and weight">
+  &nbsp;&nbsp;
+  <img src="docs/screenshots/stats.png" width="300" alt="Machine stats: weekly total volume and heaviest weight charts">
+</p>
 
-This project is a starting point for a Flutter application.
+Liftbook is a small offline app. Everything is stored on the phone in a local database. There is no account, no server and no internet access.
 
-A few resources to get you started if this is your first Flutter project:
+## Features
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+- **Machines.** Keep a list of the machines you use. Add, rename or delete them. Every machine has a category: **Cables**, **Weight** or **Dumbbells**.
+- **Fuzzy search.** Find a machine by name or category, even with typos or with the words in another order. `presss` finds *Chest press* and *Leg press*, `dumbels` finds every dumbbell exercise, and `press chest` finds *Chest press*.
+- **Sessions.** Each day at the gym is one session. A session holds the machines you trained that day, and each machine holds as many sets as you did.
+- **Sets.** A set is a number of reps and a weight in kg. Add, edit or delete sets. A deleted set can be brought back with **Undo**.
+- **Quick logging.** A new set is prefilled with your last set on that machine, so a repeat set is one tap on **Save**. The **+**/**−** buttons change reps by 1 and weight by 2.5 kg.
+- **Stats per machine.** Tap a machine to see your progress, grouped by **day**, **week** (Monday to Sunday) or **month**:
+  - **Total volume**: reps × kg added up over all sets, as a bar chart.
+  - **Heaviest weight**: the most kg lifted in a single set, as a line chart.
+  - **History**: every period with its sets, reps, volume and heaviest weight. Tap a day to open that session.
+- **Totals everywhere.** The sessions list shows machines, sets and total volume per day. A session shows the total of each machine and of the whole day.
+- **Safe deletes.** Deleting a machine or a session asks first and tells you how many sets go with it.
+- **Light and dark theme**, following the phone's setting.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+## How to use
+
+1. **Add your machines.** Open the **Machines** tab and tap **+ Machine**. Enter a name, for example *Lat pulldown*, pick a category and tap **Save**. You can also add machines later, straight from a session.
+2. **Start a session at the gym.** On the **Sessions** tab, tap **Start today**. If today already has a session, the button says **Today's session** and opens it. To log a past day, tap the calendar icon at the top.
+3. **Log a machine.** In the session, tap **+ Machine** and pick the machine. Use the search box, or **New machine** if it isn't in your list yet. The set dialog opens right away: enter reps and weight and tap **Save**.
+4. **Log more sets.** Tap **+ Add set** under the machine. The dialog starts with the values of the previous set.
+5. **Fix mistakes.**
+   - Tap a set to edit it, or the bin icon to delete it (with **Undo**).
+   - **✕** on a machine removes it from that session.
+   - The **⋮** menu of a session can change its date or delete it.
+6. **See your progress.** Tap a machine, either in the **Machines** tab or on its card in a session. Switch between **Day**, **Week** and **Month**. Touch and hold a bar or a point to see its exact value.
+
+Machines are edited or deleted from the **⋮** menu in the machine list, or with the icons at the top of a machine's stats.
+
+## Build and install
+
+You need the [Flutter SDK](https://docs.flutter.dev/get-started/install) (3.50 or newer), the Android SDK and JDK 17. Connect the phone with USB debugging turned on.
+
+```sh
+flutter pub get
+dart run build_runner build      # only after changing the tables: regenerates lib/data/database.g.dart
+
+# Development: installs "Liftbook (dev)" (dev.bogdan.liftbook.debug) with hot reload.
+# It has its own data, so testing never touches the real app's data.
+flutter run
+
+# The real app: "Liftbook" (dev.bogdan.liftbook)
+flutter build apk --release
+adb install -r build/app/outputs/flutter-apk/app-release.apk
+```
+
+Run the tests with `flutter test`.
+
+**Signing:** release builds are signed with the local Android debug key (`~/.android/debug.keystore`). Android only installs an update over an existing app if it is signed with the same key. Keep that file, or uninstalling, and with it losing the app's data, will be the only way to update.
+
+## How it's built
+
+- [Flutter](https://flutter.dev) with Material 3, Android only.
+- [drift](https://pub.dev/packages/drift): an SQLite database with typed queries. Screens update by themselves when data changes.
+- [fl_chart](https://pub.dev/packages/fl_chart): the volume and heaviest-weight charts.
+- [fuzzy](https://pub.dev/packages/fuzzy): fuzzy search, a Dart port of Fuse.js.
+
+```
+lib/
+  data/       database tables and queries (machines, sessions, entries, sets)
+  logic/      stats grouping, search, number and date formatting
+  ui/         screens and dialogs
+test/         database and logic tests
+```
+
+The database has four tables:
+- **machines**: name and category.
+- **sessions**: one row per day.
+- **entries**: a machine in a session.
+- **workout_sets**: reps and kg of each set in an entry.
+
+Deleting a machine or a session also deletes its entries and sets, through foreign keys with `ON DELETE CASCADE`.
