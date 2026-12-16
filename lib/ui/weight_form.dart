@@ -21,9 +21,15 @@ class _Delete extends _Result {
   const _Delete();
 }
 
-/// Opens the dialog to log the body weight of a day ([day], today if null)
-/// and saves the result. If that day already has a weight, it is edited
-/// and can be deleted (with Undo).
+/// Opens the weight dialog and saves the result.
+///
+/// Without [day]: adds a weight, for today or any past day picked in the
+/// dialog (e.g. weights noted on paper). It never changes another day;
+/// a day that already has a weight gets it replaced, and the dialog says
+/// so first.
+///
+/// With [day] (a day that has a weight): edits or deletes (with Undo) that
+/// day's weight. Its date can't be changed there.
 Future<void> showWeightForm(BuildContext context, {DateTime? day}) async {
   final db = DatabaseScope.of(context);
   final logged = {
@@ -32,7 +38,7 @@ Future<void> showWeightForm(BuildContext context, {DateTime? day}) async {
   final last = await db.lastBodyWeight();
   if (!context.mounted) return;
   final initialDay = AppDatabase.dayOf(day ?? DateTime.now());
-  final existing = logged[initialDay];
+  final existing = day == null ? null : logged[initialDay];
   final result = await showDialog<_Result>(
     context: context,
     builder: (_) => _WeightForm(
@@ -46,10 +52,6 @@ Future<void> showWeightForm(BuildContext context, {DateTime? day}) async {
     case null:
       return;
     case _Save(:final day, :final kg):
-      // Moving a weigh-in to another day: the old day's goes away.
-      if (existing != null && day != initialDay) {
-        await db.deleteBodyWeight(initialDay);
-      }
       await db.setBodyWeight(day, kg);
     case _Delete():
       await db.deleteBodyWeight(initialDay);
@@ -77,7 +79,8 @@ class _WeightForm extends StatefulWidget {
   final DateTime day;
   final double? kg;
 
-  /// [day] already has a weight: show "Delete" and allow moving it.
+  /// Editing [day]'s weight: its date is fixed and it can be deleted.
+  /// Otherwise adding one, for any day picked.
   final bool editing;
 
   /// The weight of every day that has one.
@@ -102,8 +105,7 @@ class _WeightFormState extends State<_WeightForm> {
   }
 
   /// Weight already logged on the picked day that saving would replace.
-  double? get _replaces =>
-      _day == widget.day && widget.editing ? null : widget.logged[_day];
+  double? get _replaces => widget.editing ? null : widget.logged[_day];
 
   @override
   void initState() {
@@ -154,11 +156,23 @@ class _WeightFormState extends State<_WeightForm> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          TextButton.icon(
-            onPressed: _pickDay,
-            icon: const Icon(Icons.event),
-            label: Text(_day == today ? 'Today' : formatDay(_day)),
-          ),
+          if (widget.editing)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  Icon(Icons.event, color: colors.onSurfaceVariant),
+                  const SizedBox(width: 8),
+                  Text(_day == today ? 'Today' : formatDay(_day)),
+                ],
+              ),
+            )
+          else
+            TextButton.icon(
+              onPressed: _pickDay,
+              icon: const Icon(Icons.event),
+              label: Text(_day == today ? 'Today' : formatDay(_day)),
+            ),
           const SizedBox(height: 8),
           TextField(
             controller: _weight,

@@ -46,12 +46,12 @@ Machines are edited or deleted from the **⋮** menu in the machine list, or wit
 
 ### Body weight
 
-1. Open the **Weight** tab and tap **+ Weight**. Enter your weight (the **+**/**−** buttons change it by 0.1 kg) and tap **Save**. It is logged for today. Tap the date to log another day.
-2. One weight per day: if the day already has one, the dialog says **Replaces 81.1 kg logged that day**, and saving replaces it. Once today has a weight, the button says **Today's weight** and edits it.
+1. Open the **Weight** tab and tap **+ Weight**. Enter your weight (the **+**/**−** buttons change it by 0.1 kg) and tap **Save**. It is logged for today. Tap the date to log a past day instead, for example to type in weights noted on paper: **+ Weight** only ever adds, it never changes another day.
+2. One weight per day: if the picked day already has one, the dialog says **Replaces 81.1 kg logged that day**, and saving replaces it.
 3. Choose **Day**, **Week**, **Month** or **Year**:
    - **Day** shows each weigh-in. The chart shows the last 30.
    - **Week** (Monday to Sunday), **Month** and **Year** show the average of the days weighed in that period, for example *81.4 kg, average of 5 days, 80.9–82.1 kg*. The chart shows the last 12.
-4. In **Day**, tap a weight to edit it, move it to another day, or **Delete** it (with **Undo**).
+4. In **Day**, tap a weight to change it or **Delete** it (with **Undo**). Its date stays the same; to put a weight on another day, delete it and add it again.
 
 ### Backup
 

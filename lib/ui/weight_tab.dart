@@ -30,13 +30,14 @@ class _WeightTabState extends State<WeightTab> {
       builder: (context, snapshot) {
         final weights = snapshot.data;
         final today = AppDatabase.dayOf(DateTime.now());
-        final hasToday = weights != null && weights.any((w) => w.day == today);
         return Scaffold(
           appBar: AppBar(title: const Text('Weight')),
+          // Always adds (today or a picked past day); a logged day is
+          // edited by tapping it in the list.
           floatingActionButton: FloatingActionButton.extended(
             onPressed: () => showWeightForm(context),
-            icon: Icon(hasToday ? Icons.edit_outlined : Icons.add),
-            label: Text(hasToday ? "Today's weight" : 'Weight'),
+            icon: const Icon(Icons.add),
+            label: const Text('Weight'),
           ),
           body: switch (weights) {
             null => const SizedBox.shrink(),
