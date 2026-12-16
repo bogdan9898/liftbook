@@ -1,8 +1,26 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
     id("dev.flutter.flutter-gradle-plugin")
 }
+
+// Release signing. android/key.properties (not in git) holds one line,
+//   signing=/path/to/liftbook-release.properties
+// pointing to a file kept next to the keystore, outside the repo, with
+// storeFile (relative to that file), keyAlias, storePassword, keyPassword.
+// Keep the keystore and that file backed up: Android only installs an
+// update over the app if it is signed with the same key.
+val releaseSigning: Properties? =
+    rootProject.file("key.properties").takeIf { it.exists() }?.let { pointer ->
+        val signing = Properties().apply { pointer.inputStream().use { load(it) } }
+        val file = file(signing.getProperty("signing"))
+        Properties().apply {
+            file.inputStream().use { load(it) }
+            setProperty("storeFile", file.parentFile.resolve(getProperty("storeFile")).path)
+        }
+    }
 
 android {
     namespace = "dev.bogdan.liftbook"
@@ -29,6 +47,17 @@ android {
         manifestPlaceholders["appLabel"] = "Liftbook"
     }
 
+    signingConfigs {
+        if (releaseSigning != null) {
+            create("release") {
+                storeFile = file(releaseSigning.getProperty("storeFile"))
+                storePassword = releaseSigning.getProperty("storePassword")
+                keyAlias = releaseSigning.getProperty("keyAlias")
+                keyPassword = releaseSigning.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         debug {
             // Installs next to the real app, so testing never touches real data.
@@ -36,9 +65,21 @@ android {
             manifestPlaceholders["appLabel"] = "Liftbook (dev)"
         }
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Never the debug key: an APK signed with another key can't be
+            // installed over the real app without uninstalling it (and
+            // losing its data). Without the key, release builds stop (below).
+            signingConfig = signingConfigs.findByName("release")
+        }
+    }
+}
+
+tasks.configureEach {
+    if (releaseSigning == null && (name == "packageRelease" || name == "bundleRelease")) {
+        doFirst {
+            throw GradleException(
+                "No release signing key: create android/key.properties with " +
+                    "signing=/path/to/liftbook-release.properties (see README, Signing).",
+            )
         }
     }
 }

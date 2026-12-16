@@ -100,7 +100,13 @@ The file is plain JSON: one machine per line, for each session one line per mach
 
 `"machine"` refers to a machine's `"id"` in the same file. Categories are `cables`, `weight` or `dumbbells`. Sessions and body weights are oldest first, and machines and sets keep the order they were logged in. Backups from before body weight tracking (`"format": 1`, no `"bodyWeight"`) can still be imported.
 
-## Build and install
+## Install
+
+Download the APK from the [latest release](https://github.com/bogdan9898/liftbook/releases/latest) on the phone and open it. Android asks once to allow installing apps from the browser or file manager you opened it with. Updates install over the app and keep its data.
+
+The APK is built for 64-bit ARM phones (`arm64-v8a`), which is nearly every Android phone of the last years.
+
+## Build
 
 You need the [Flutter SDK](https://docs.flutter.dev/get-started/install) (3.50 or newer), the Android SDK and JDK 17. Connect the phone with USB debugging turned on.
 
@@ -112,14 +118,36 @@ dart run build_runner build      # only after changing the tables: regenerates l
 # It has its own data, so testing never touches the real app's data.
 flutter run
 
-# The real app: "Liftbook" (dev.bogdan.liftbook)
-flutter build apk --release
+# The real app: "Liftbook" (dev.bogdan.liftbook), signed with the release key
+flutter build apk --release --target-platform android-arm64
 adb install -r build/app/outputs/flutter-apk/app-release.apk
 ```
 
 Run the tests with `flutter test`.
 
-**Signing:** release builds are signed with the local Android debug key (`~/.android/debug.keystore`). Android only installs an update over an existing app if it is signed with the same key. Keep that file, or uninstalling, and with it losing the app's data, will be the only way to update.
+### Signing
+
+Android only installs an update over the app if it is signed with the same key, so release builds are always signed with the release key and never with the debug key: without the key, `flutter build apk --release` stops with an error.
+
+The key lives outside the repository, in a folder of its own:
+- `liftbook-release.jks`: the keystore (PKCS12, alias `liftbook`).
+- `liftbook-release.properties`: `storeFile=liftbook-release.jks`, `keyAlias`, `storePassword` and `keyPassword`.
+
+`android/key.properties` (not in git) points to it with one line:
+
+```properties
+signing=/path/to/liftbook-release.properties
+```
+
+**Back up that folder.** If the key is lost, a new version can only be installed after uninstalling the app, which deletes its data (export a backup first).
+
+Release certificate SHA-256: `2D:8A:3F:00:94:55:CD:38:64:E1:69:A4:A1:D6:BD:2B:E4:7E:7D:A2:66:D4:0F:CA:4D:D2:CC:69:E6:65:75:EA`
+
+### Releasing a new version
+
+1. Raise `version` in `pubspec.yaml` (for example `1.0.1+2`: the number after `+` must go up every time).
+2. Build: `flutter build apk --release --target-platform android-arm64`.
+3. Tag the commit (`v1.0.1`), push the tag, and attach the APK as `liftbook-1.0.1.apk` to a GitHub release.
 
 ## How it's built
 
