@@ -34,6 +34,11 @@ const _monthsLong = [
 String formatDay(DateTime d) =>
     '${_weekdays[d.weekday - 1]}, ${d.day} ${_months[d.month - 1]} ${d.year}';
 
+/// "Wed, 16 Dec 2026, 21:43"
+String formatDayTime(DateTime t) =>
+    '${formatDay(t)}, ${t.hour.toString().padLeft(2, '0')}:'
+    '${t.minute.toString().padLeft(2, '0')}';
+
 /// "1 Dec"
 String formatShortDay(DateTime d) => '${d.day} ${_months[d.month - 1]}';
 

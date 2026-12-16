@@ -8,7 +8,9 @@ import 'app.dart';
 import 'backup_actions.dart';
 import 'energy_screen.dart';
 import 'month_calendar.dart';
+import 'saved_backups_screen.dart';
 import 'session_screen.dart';
+import 'trash_screen.dart';
 import 'widgets.dart';
 
 class SessionsTab extends StatefulWidget {
@@ -32,6 +34,9 @@ class _SessionsTabState extends State<SessionsTab> {
     MaterialPageRoute<void>(builder: (_) => SessionScreen(sessionId: id)),
   );
 
+  void _push(Widget screen) =>
+      Navigator.push(context, MaterialPageRoute<void>(builder: (_) => screen));
+
   Future<void> _openDay(DateTime day) async {
     final id = await DatabaseScope.of(context).openSession(day);
     if (mounted) await _openSession(id);
@@ -46,7 +51,6 @@ class _SessionsTabState extends State<SessionsTab> {
       title: 'Log a session?',
       message: 'Start a session on ${formatDay(day)}?',
       action: 'Start',
-      destructive: false,
     );
     if (ok && mounted) await _openDay(day);
   }
@@ -75,6 +79,8 @@ class _SessionsTabState extends State<SessionsTab> {
                 onSelected: (action) {
                   if (action == 'export') exportBackup(context);
                   if (action == 'import') importBackup(context);
+                  if (action == 'backups') _push(const SavedBackupsScreen());
+                  if (action == 'trash') _push(const TrashScreen());
                 },
                 itemBuilder: (_) => const [
                   PopupMenuItem(
@@ -89,6 +95,21 @@ class _SessionsTabState extends State<SessionsTab> {
                     child: ListTile(
                       leading: Icon(Icons.download),
                       title: Text('Import backup'),
+                    ),
+                  ),
+                  PopupMenuDivider(),
+                  PopupMenuItem(
+                    value: 'backups',
+                    child: ListTile(
+                      leading: Icon(Icons.history),
+                      title: Text('Automatic backups'),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'trash',
+                    child: ListTile(
+                      leading: Icon(Icons.delete_outline),
+                      title: Text('Recently deleted'),
                     ),
                   ),
                 ],

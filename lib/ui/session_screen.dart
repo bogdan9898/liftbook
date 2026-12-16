@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
+import '../data/trash.dart';
 import '../logic/format.dart';
 import 'app.dart';
 import 'machine_picker.dart';
@@ -54,15 +55,18 @@ class SessionScreen extends StatelessWidget {
 
   Future<void> _delete(BuildContext context, Session session) async {
     final db = DatabaseScope.of(context);
-    final ok = await confirm(
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await confirmTyped(
       context,
       title: 'Delete this session?',
       message:
           'All machines and sets of ${formatDay(session.day)} will be '
-          'deleted. This can\'t be undone.',
+          'deleted.',
+      action: 'Delete',
     );
     if (!ok) return;
-    await db.deleteSession(session.id);
+    final trashId = await db.trashSession(session.id);
+    showDeleted(messenger, db, 'Session deleted', trashId);
     if (context.mounted) Navigator.pop(context);
   }
 
@@ -180,18 +184,19 @@ class _EntryCard extends StatelessWidget {
 
   Future<void> _remove(BuildContext context) async {
     final db = DatabaseScope.of(context);
-    if (entry.sets.isNotEmpty) {
-      final ok = await confirm(
-        context,
-        title: 'Remove ${entry.machine.name}?',
-        message:
-            'Its ${plural(entry.sets.length, 'set')} in this session '
-            'will be deleted.',
-        action: 'Remove',
-      );
-      if (!ok) return;
-    }
-    await db.removeEntry(entry.entry.id);
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await confirmTyped(
+      context,
+      title: 'Remove ${entry.machine.name}?',
+      message: entry.sets.isEmpty
+          ? 'It has no sets in this session.'
+          : 'Its ${plural(entry.sets.length, 'set')} in this session '
+                'will be deleted.',
+      action: 'Remove',
+    );
+    if (!ok) return;
+    final trashId = await db.trashEntry(entry.entry.id);
+    showDeleted(messenger, db, '${entry.machine.name} removed', trashId);
   }
 
   Future<void> _edit(BuildContext context, WorkoutSet set, int number) async {
@@ -208,16 +213,18 @@ class _EntryCard extends StatelessWidget {
 
   Future<void> _deleteSet(BuildContext context, WorkoutSet set) async {
     final db = DatabaseScope.of(context);
-    await db.deleteSet(set.id);
-    if (!context.mounted) return;
-    showMessage(
+    final messenger = ScaffoldMessenger.of(context);
+    final ok = await confirmTyped(
       context,
-      'Set deleted',
-      action: SnackBarAction(
-        label: 'Undo',
-        onPressed: () => db.restoreSet(set),
-      ),
+      title: 'Delete this set?',
+      message:
+          '${formatBestSet(set.weightKg, set.reps)} on '
+          '${entry.machine.name}.',
+      action: 'Delete',
     );
+    if (!ok) return;
+    final trashId = await db.trashSet(set.id);
+    showDeleted(messenger, db, 'Set deleted', trashId);
   }
 
   @override

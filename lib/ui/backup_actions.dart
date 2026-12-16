@@ -3,45 +3,34 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/backup.dart';
 import '../data/database.dart';
-import '../logic/format.dart';
+import '../data/saved_backups.dart';
 import 'app.dart';
 import 'widgets.dart';
 
 /// Android's Save/Open document dialogs (see MainActivity.kt).
 const _files = MethodChannel('liftbook/files');
 
-String _contents(Backup b) {
-  final parts = [
-    plural(b.machines.length, 'machine'),
-    plural(b.sessions.length, 'session'),
-    plural(b.setCount, 'set'),
-    plural(b.bodyWeights.length, 'body weight'),
-  ];
-  return '${parts.sublist(0, parts.length - 1).join(', ')} and ${parts.last}';
-}
-
-/// Asks where to save, then writes all data there as a JSON backup.
-Future<void> exportBackup(BuildContext context) async {
+/// Asks where to save, then writes [backup] (all data if null) there.
+Future<void> exportBackup(BuildContext context, {Backup? backup}) async {
   final db = DatabaseScope.of(context);
   try {
-    final backup = await db.exportBackup();
+    final data = backup ?? await db.exportBackup();
     final today = const DayConverter().toSql(AppDatabase.dayOf(DateTime.now()));
     final saved = await _files.invokeMethod<bool>('saveText', {
       'name': 'liftbook-$today.json',
-      'text': backup.toJson(),
+      'text': data.toJson(),
     });
     if (saved == true && context.mounted) {
-      showMessage(context, 'Exported ${_contents(backup)}');
+      showMessage(context, 'Exported ${data.summary}');
     }
   } on PlatformException catch (e) {
     if (context.mounted) showMessage(context, "Couldn't export: ${e.message}");
   }
 }
 
-/// Asks for a backup file and, after a confirmation, replaces all data
-/// with it.
+/// Asks for a backup file and replaces all data with it (see
+/// [replaceAllData]).
 Future<void> importBackup(BuildContext context) async {
-  final db = DatabaseScope.of(context);
   final String? text;
   try {
     text = await _files.invokeMethod<String>('openText');
@@ -70,25 +59,56 @@ Future<void> importBackup(BuildContext context) async {
     );
     return;
   }
+  if (!context.mounted) return;
+  await replaceAllData(
+    context,
+    backup,
+    what: "the backup's",
+    safetyKind: SavedBackupKind.beforeImport,
+    done: 'Imported',
+  );
+}
 
+/// After a typed confirmation, saves a copy of the current data (kept in
+/// Automatic backups), replaces all data with [backup] and offers Undo,
+/// which puts that copy back.
+Future<void> replaceAllData(
+  BuildContext context,
+  Backup backup, {
+  required String what,
+  required SavedBackupKind safetyKind,
+  required String done,
+}) async {
+  final db = DatabaseScope.of(context);
+  final messenger = ScaffoldMessenger.of(context);
   final current = await db.exportBackup();
   if (!context.mounted) return;
-  final hasData =
-      current.machines.isNotEmpty ||
-      current.sessions.isNotEmpty ||
-      current.bodyWeights.isNotEmpty;
-  final ok = await confirm(
+  final ok = await confirmTyped(
     context,
     title: 'Replace all data?',
-    message: hasData
-        ? 'Your ${_contents(current)} will be deleted and replaced by the '
-              "backup's ${_contents(backup)}.\n\n"
-              'Export a backup first if you might want them back.'
-        : 'Load ${_contents(backup)} from the backup?',
+    message: current.isEmpty
+        ? 'Load $what ${backup.summary}?'
+        : 'Your ${current.summary} will be replaced by $what '
+              '${backup.summary}.\n\n'
+              'A copy of your current data is kept in Automatic backups, '
+              'and you can undo this right after.',
     action: 'Replace',
-    destructive: hasData,
+    word: 'replace',
   );
-  if (!ok || !context.mounted) return;
+  if (!ok) return;
+  final copyId = await db.saveSafetyCopy(safetyKind);
   await db.replaceWithBackup(backup);
-  if (context.mounted) showMessage(context, 'Imported ${_contents(backup)}');
+  messenger
+    ..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        content: Text('$done ${backup.summary}'),
+        duration: const Duration(seconds: 10),
+        action: SnackBarAction(
+          label: 'Undo',
+          onPressed: () async =>
+              db.replaceWithBackup(await db.savedBackup(copyId)),
+        ),
+      ),
+    );
 }

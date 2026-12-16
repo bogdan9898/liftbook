@@ -16,7 +16,7 @@ Liftbook is a small offline app. Everything is stored on the phone in a local da
 - **Fuzzy search.** Find a machine by name or category, even with typos or with the words in another order. `presss` finds *Chest press* and *Leg press*, `dumbels` finds every dumbbell exercise, and `press chest` finds *Chest press*.
 - **Sessions.** Each day at the gym is one session. A session holds the machines you trained that day, and each machine holds as many sets as you did.
 - **Training calendar.** The Sessions tab shows a month calendar (weeks start on Monday) with your training days highlighted. Below it are that month's sessions, newest first, with the month's total volume. Swipe to change month: the calendar follows your finger, the next month slides in, and the calendar grows or shrinks to fit that month's weeks. The arrows slide it the same way.
-- **Sets.** A set is a number of reps and a weight in kg. Add, edit or delete sets. A deleted set can be brought back with **Undo**.
+- **Sets.** A set is a number of reps and a weight in kg. Add, edit or delete sets.
 - **Quick logging.** A new set is prefilled with your last set on that machine, so a repeat set is one tap on **Save**. The **+**/**−** buttons change reps by 1 and weight by 2.5 kg.
 - **Stats per machine.** Tap a machine to see your progress, grouped by **day**, **week** (Monday to Sunday) or **month**:
   - **Heaviest weight**: a line chart of the most kg lifted in a single set.
@@ -24,7 +24,11 @@ Liftbook is a small offline app. Everything is stored on the phone in a local da
 - **Body weight.** The **Weight** tab logs what you weigh, once per day. See every day, or the **average per week, month or year**, as a chart and a list. Each week, month or year also shows how many days were weighed and the lowest and highest weight.
 - **Energy lifted, for fun.** The Sessions tab shows how much energy you've lifted in all sessions, for example *606 kJ*. Tap it for a page that explains what a joule is and how the number is estimated: every rep lifts the weight about 0.5 m. It also puts the number in perspective with everyday examples: lifting a car, carrying a person up a building, boiling water, lighting a bulb, running a kettle, and bananas' worth of food energy.
 - **Totals everywhere.** The sessions list shows machines, sets and total volume per day. A session shows the total of each machine and of the whole day.
-- **Safe deletes.** Deleting a machine or a session asks first and tells you how many sets go with it.
+- **Nothing gets lost by accident.**
+  - Every delete (a set, a weight, a machine in a session, a session, a machine) asks first, says what goes with it, and only works after you **type `delete`**. Replacing all data (import, restore) needs **`replace`**.
+  - Right after a delete, **Undo** puts it back.
+  - **Recently deleted** keeps everything deleted for **30 days**, to restore later.
+  - **Automatic backups**: a copy of all data every day (the last 7 are kept) and before every import or restore (the last 5 of each), each of which can be restored or exported to a file.
 - **Backup to a file.** Export all machines, sessions, sets and body weights to a readable JSON file, and import it again, for example on a new phone. You pick where the file goes with Android's own file dialog (Downloads, Google Drive, ...), so the app needs no storage permission.
 - **Your phone's colors.** On Android 12 and newer the app uses the phone's Material You colors, taken from the wallpaper or the colors chosen in Android's settings. Older phones get an orange theme. Light and dark follow the phone's setting.
 
@@ -37,12 +41,19 @@ Liftbook is a small offline app. Everything is stored on the phone in a local da
 3. **Log a machine.** In the session, tap **+ Machine** and pick the machine. Use the search box, or **New machine** if it isn't in your list yet. The set dialog opens right away: enter reps and weight and tap **Save**.
 4. **Log more sets.** Tap **+ Add set** under the machine. The dialog starts with the values of the previous set.
 5. **Fix mistakes.**
-   - Tap a set to edit it, or the bin icon to delete it (with **Undo**).
+   - Tap a set to edit it, or the bin icon to delete it.
    - **✕** on a machine removes it from that session.
    - The **⋮** menu of a session can change its date or delete it.
 6. **See your progress.** Tap a machine, either in the **Machines** tab or on its card in a session. Switch between **Day**, **Week** and **Month**. Tap a point on the chart to see its best set; tap it again to hide it.
 
 Machines are edited or deleted from the **⋮** menu in the machine list, or with the icons at the top of a machine's stats.
+
+### Deleting and getting things back
+
+- Every delete asks first. Type `delete` in the box to enable the button; this makes a stray tap harmless.
+- After deleting, a message offers **Undo** for a few seconds.
+- Later, open **⋮ → Recently deleted** in the **Sessions** tab. It lists everything deleted in the last 30 days: tap **Restore** to put it back, or the bin to delete it for good (also after typing `delete`). **Empty** clears the list. After 30 days items are removed by themselves.
+- Restoring puts things back where they were, matching machines by name and sessions by day. If the session or machine was deleted too in the meantime, it is created again; if it exists again, the restored machines and sets are added to it. A body weight is not restored over a weight logged on that day since: delete that one first.
 
 ### Body weight
 
@@ -57,7 +68,8 @@ Machines are edited or deleted from the **⋮** menu in the machine list, or wit
 
 In the **Sessions** tab, open the **⋮** menu:
 - **Export backup** asks where to save `liftbook-YYYY-MM-DD.json` and writes all your data to it, body weights included.
-- **Import backup** asks for a backup file and shows what it holds. After you confirm, it **replaces all data** in the app with the file's data. Export first if you might want the current data back. A file that isn't a valid backup is refused with the reason, and nothing changes.
+- **Import backup** asks for a backup file and shows what it holds. After you type `replace`, it **replaces all data** in the app with the file's data. A copy of the data it replaced is kept in **Automatic backups**, and **Undo** right after puts it back. A file that isn't a valid backup is refused with the reason, and nothing changes.
+- **Automatic backups** lists the copies the app made by itself: one a day (the last 7) and one before each import or restore (the last 5 of each). Each can be restored (type `replace`; your current data gets the same safety copy) or exported to a file. These copies live inside the app, so uninstalling it or clearing its data removes them: export a file now and then to keep one outside the phone's app storage.
 
 The file is plain JSON: one machine per line, for each session one line per machine with its sets, and one line per body weight:
 
@@ -120,17 +132,19 @@ Run the tests with `flutter test`.
 
 ```
 lib/
-  data/       database tables and queries (machines, sessions, entries, sets, body weights), backup file
+  data/       database tables and queries, backup file, recently deleted, automatic backups
   logic/      stats and body-weight grouping, calendar, energy estimate, search, formatting
   ui/         screens and dialogs
-test/         database, backup and logic tests
+test/         database, backup, recently deleted, logic and dialog tests
 ```
 
-The database has five tables:
+The database has seven tables:
 - **machines**: name and category.
 - **sessions**: one row per day.
 - **entries**: a machine in a session.
 - **workout_sets**: reps and kg of each set in an entry.
-- **body_weights**: one row per day with your weight in kg (added in schema version 2; older databases get it on update).
+- **body_weights**: one row per day with your weight in kg (schema version 2).
+- **trash_items**: Recently deleted. Each row holds the deleted rows as JSON, together with the session and machine they belonged to, so they can be restored even if those are gone (schema version 3).
+- **saved_backups**: the automatic backups, each the backup file's JSON (schema version 3).
 
-Deleting a machine or a session also deletes its entries and sets, through foreign keys with `ON DELETE CASCADE`.
+Older databases get the newer tables when the app updates. Deleting a machine or a session also deletes its entries and sets, through foreign keys with `ON DELETE CASCADE`; the app first saves all of them in **trash_items**.

@@ -47,6 +47,18 @@ class Backup {
   /// One weigh-in per day, oldest first.
   final List<BackupBodyWeight> bodyWeights;
 
+  /// "7 machines, 34 sessions, 352 sets and 40 body weights".
+  String get summary {
+    String count(int n, String one) => '$n ${n == 1 ? one : '${one}s'}';
+    return '${count(machines.length, 'machine')}, '
+        '${count(sessions.length, 'session')}, '
+        '${count(setCount, 'set')} and '
+        '${count(bodyWeights.length, 'body weight')}';
+  }
+
+  bool get isEmpty =>
+      machines.isEmpty && sessions.isEmpty && bodyWeights.isEmpty;
+
   int get setCount => sessions.fold(
     0,
     (sum, s) => sum + s.entries.fold(0, (sum, e) => sum + e.sets.length),

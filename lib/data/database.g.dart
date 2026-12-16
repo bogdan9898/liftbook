@@ -1349,6 +1349,699 @@ class BodyWeightsCompanion extends UpdateCompanion<BodyWeight> {
   }
 }
 
+class $TrashItemsTable extends TrashItems
+    with TableInfo<$TrashItemsTable, TrashItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TrashItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _deletedAtMeta = const VerificationMeta(
+    'deletedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> deletedAt = GeneratedColumn<DateTime>(
+    'deleted_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _titleMeta = const VerificationMeta('title');
+  @override
+  late final GeneratedColumn<String> title = GeneratedColumn<String>(
+    'title',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _detailMeta = const VerificationMeta('detail');
+  @override
+  late final GeneratedColumn<String> detail = GeneratedColumn<String>(
+    'detail',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, deletedAt, title, detail, payload];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'trash_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TrashItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('deleted_at')) {
+      context.handle(
+        _deletedAtMeta,
+        deletedAt.isAcceptableOrUnknown(data['deleted_at']!, _deletedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_deletedAtMeta);
+    }
+    if (data.containsKey('title')) {
+      context.handle(
+        _titleMeta,
+        title.isAcceptableOrUnknown(data['title']!, _titleMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_titleMeta);
+    }
+    if (data.containsKey('detail')) {
+      context.handle(
+        _detailMeta,
+        detail.isAcceptableOrUnknown(data['detail']!, _detailMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_detailMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TrashItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TrashItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      deletedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}deleted_at'],
+      )!,
+      title: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}title'],
+      )!,
+      detail: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}detail'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+    );
+  }
+
+  @override
+  $TrashItemsTable createAlias(String alias) {
+    return $TrashItemsTable(attachedDatabase, alias);
+  }
+}
+
+class TrashItem extends DataClass implements Insertable<TrashItem> {
+  final int id;
+  final DateTime deletedAt;
+  final String title;
+  final String detail;
+  final String payload;
+  const TrashItem({
+    required this.id,
+    required this.deletedAt,
+    required this.title,
+    required this.detail,
+    required this.payload,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['deleted_at'] = Variable<DateTime>(deletedAt);
+    map['title'] = Variable<String>(title);
+    map['detail'] = Variable<String>(detail);
+    map['payload'] = Variable<String>(payload);
+    return map;
+  }
+
+  TrashItemsCompanion toCompanion(bool nullToAbsent) {
+    return TrashItemsCompanion(
+      id: Value(id),
+      deletedAt: Value(deletedAt),
+      title: Value(title),
+      detail: Value(detail),
+      payload: Value(payload),
+    );
+  }
+
+  factory TrashItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TrashItem(
+      id: serializer.fromJson<int>(json['id']),
+      deletedAt: serializer.fromJson<DateTime>(json['deletedAt']),
+      title: serializer.fromJson<String>(json['title']),
+      detail: serializer.fromJson<String>(json['detail']),
+      payload: serializer.fromJson<String>(json['payload']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'deletedAt': serializer.toJson<DateTime>(deletedAt),
+      'title': serializer.toJson<String>(title),
+      'detail': serializer.toJson<String>(detail),
+      'payload': serializer.toJson<String>(payload),
+    };
+  }
+
+  TrashItem copyWith({
+    int? id,
+    DateTime? deletedAt,
+    String? title,
+    String? detail,
+    String? payload,
+  }) => TrashItem(
+    id: id ?? this.id,
+    deletedAt: deletedAt ?? this.deletedAt,
+    title: title ?? this.title,
+    detail: detail ?? this.detail,
+    payload: payload ?? this.payload,
+  );
+  TrashItem copyWithCompanion(TrashItemsCompanion data) {
+    return TrashItem(
+      id: data.id.present ? data.id.value : this.id,
+      deletedAt: data.deletedAt.present ? data.deletedAt.value : this.deletedAt,
+      title: data.title.present ? data.title.value : this.title,
+      detail: data.detail.present ? data.detail.value : this.detail,
+      payload: data.payload.present ? data.payload.value : this.payload,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TrashItem(')
+          ..write('id: $id, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('title: $title, ')
+          ..write('detail: $detail, ')
+          ..write('payload: $payload')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, deletedAt, title, detail, payload);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TrashItem &&
+          other.id == this.id &&
+          other.deletedAt == this.deletedAt &&
+          other.title == this.title &&
+          other.detail == this.detail &&
+          other.payload == this.payload);
+}
+
+class TrashItemsCompanion extends UpdateCompanion<TrashItem> {
+  final Value<int> id;
+  final Value<DateTime> deletedAt;
+  final Value<String> title;
+  final Value<String> detail;
+  final Value<String> payload;
+  const TrashItemsCompanion({
+    this.id = const Value.absent(),
+    this.deletedAt = const Value.absent(),
+    this.title = const Value.absent(),
+    this.detail = const Value.absent(),
+    this.payload = const Value.absent(),
+  });
+  TrashItemsCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime deletedAt,
+    required String title,
+    required String detail,
+    required String payload,
+  }) : deletedAt = Value(deletedAt),
+       title = Value(title),
+       detail = Value(detail),
+       payload = Value(payload);
+  static Insertable<TrashItem> custom({
+    Expression<int>? id,
+    Expression<DateTime>? deletedAt,
+    Expression<String>? title,
+    Expression<String>? detail,
+    Expression<String>? payload,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (deletedAt != null) 'deleted_at': deletedAt,
+      if (title != null) 'title': title,
+      if (detail != null) 'detail': detail,
+      if (payload != null) 'payload': payload,
+    });
+  }
+
+  TrashItemsCompanion copyWith({
+    Value<int>? id,
+    Value<DateTime>? deletedAt,
+    Value<String>? title,
+    Value<String>? detail,
+    Value<String>? payload,
+  }) {
+    return TrashItemsCompanion(
+      id: id ?? this.id,
+      deletedAt: deletedAt ?? this.deletedAt,
+      title: title ?? this.title,
+      detail: detail ?? this.detail,
+      payload: payload ?? this.payload,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (deletedAt.present) {
+      map['deleted_at'] = Variable<DateTime>(deletedAt.value);
+    }
+    if (title.present) {
+      map['title'] = Variable<String>(title.value);
+    }
+    if (detail.present) {
+      map['detail'] = Variable<String>(detail.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TrashItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('deletedAt: $deletedAt, ')
+          ..write('title: $title, ')
+          ..write('detail: $detail, ')
+          ..write('payload: $payload')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $SavedBackupsTable extends SavedBackups
+    with TableInfo<$SavedBackupsTable, SavedBackup> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $SavedBackupsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  late final GeneratedColumnWithTypeConverter<SavedBackupKind, String> kind =
+      GeneratedColumn<String>(
+        'kind',
+        aliasedName,
+        false,
+        type: DriftSqlType.string,
+        requiredDuringInsert: true,
+      ).withConverter<SavedBackupKind>($SavedBackupsTable.$converterkind);
+  static const VerificationMeta _summaryMeta = const VerificationMeta(
+    'summary',
+  );
+  @override
+  late final GeneratedColumn<String> summary = GeneratedColumn<String>(
+    'summary',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _jsonMeta = const VerificationMeta('json');
+  @override
+  late final GeneratedColumn<String> json = GeneratedColumn<String>(
+    'json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, createdAt, kind, summary, json];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'saved_backups';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<SavedBackup> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('summary')) {
+      context.handle(
+        _summaryMeta,
+        summary.isAcceptableOrUnknown(data['summary']!, _summaryMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_summaryMeta);
+    }
+    if (data.containsKey('json')) {
+      context.handle(
+        _jsonMeta,
+        json.isAcceptableOrUnknown(data['json']!, _jsonMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_jsonMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  SavedBackup map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return SavedBackup(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      kind: $SavedBackupsTable.$converterkind.fromSql(
+        attachedDatabase.typeMapping.read(
+          DriftSqlType.string,
+          data['${effectivePrefix}kind'],
+        )!,
+      ),
+      summary: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}summary'],
+      )!,
+      json: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}json'],
+      )!,
+    );
+  }
+
+  @override
+  $SavedBackupsTable createAlias(String alias) {
+    return $SavedBackupsTable(attachedDatabase, alias);
+  }
+
+  static JsonTypeConverter2<SavedBackupKind, String, String> $converterkind =
+      const EnumNameConverter<SavedBackupKind>(SavedBackupKind.values);
+}
+
+class SavedBackup extends DataClass implements Insertable<SavedBackup> {
+  final int id;
+  final DateTime createdAt;
+  final SavedBackupKind kind;
+
+  /// "7 machines, 34 sessions, 352 sets and 40 body weights".
+  final String summary;
+  final String json;
+  const SavedBackup({
+    required this.id,
+    required this.createdAt,
+    required this.kind,
+    required this.summary,
+    required this.json,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    {
+      map['kind'] = Variable<String>(
+        $SavedBackupsTable.$converterkind.toSql(kind),
+      );
+    }
+    map['summary'] = Variable<String>(summary);
+    map['json'] = Variable<String>(json);
+    return map;
+  }
+
+  SavedBackupsCompanion toCompanion(bool nullToAbsent) {
+    return SavedBackupsCompanion(
+      id: Value(id),
+      createdAt: Value(createdAt),
+      kind: Value(kind),
+      summary: Value(summary),
+      json: Value(json),
+    );
+  }
+
+  factory SavedBackup.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return SavedBackup(
+      id: serializer.fromJson<int>(json['id']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      kind: $SavedBackupsTable.$converterkind.fromJson(
+        serializer.fromJson<String>(json['kind']),
+      ),
+      summary: serializer.fromJson<String>(json['summary']),
+      json: serializer.fromJson<String>(json['json']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'kind': serializer.toJson<String>(
+        $SavedBackupsTable.$converterkind.toJson(kind),
+      ),
+      'summary': serializer.toJson<String>(summary),
+      'json': serializer.toJson<String>(json),
+    };
+  }
+
+  SavedBackup copyWith({
+    int? id,
+    DateTime? createdAt,
+    SavedBackupKind? kind,
+    String? summary,
+    String? json,
+  }) => SavedBackup(
+    id: id ?? this.id,
+    createdAt: createdAt ?? this.createdAt,
+    kind: kind ?? this.kind,
+    summary: summary ?? this.summary,
+    json: json ?? this.json,
+  );
+  SavedBackup copyWithCompanion(SavedBackupsCompanion data) {
+    return SavedBackup(
+      id: data.id.present ? data.id.value : this.id,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      summary: data.summary.present ? data.summary.value : this.summary,
+      json: data.json.present ? data.json.value : this.json,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavedBackup(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('kind: $kind, ')
+          ..write('summary: $summary, ')
+          ..write('json: $json')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, createdAt, kind, summary, json);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is SavedBackup &&
+          other.id == this.id &&
+          other.createdAt == this.createdAt &&
+          other.kind == this.kind &&
+          other.summary == this.summary &&
+          other.json == this.json);
+}
+
+class SavedBackupsCompanion extends UpdateCompanion<SavedBackup> {
+  final Value<int> id;
+  final Value<DateTime> createdAt;
+  final Value<SavedBackupKind> kind;
+  final Value<String> summary;
+  final Value<String> json;
+  const SavedBackupsCompanion({
+    this.id = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.summary = const Value.absent(),
+    this.json = const Value.absent(),
+  });
+  SavedBackupsCompanion.insert({
+    this.id = const Value.absent(),
+    required DateTime createdAt,
+    required SavedBackupKind kind,
+    required String summary,
+    required String json,
+  }) : createdAt = Value(createdAt),
+       kind = Value(kind),
+       summary = Value(summary),
+       json = Value(json);
+  static Insertable<SavedBackup> custom({
+    Expression<int>? id,
+    Expression<DateTime>? createdAt,
+    Expression<String>? kind,
+    Expression<String>? summary,
+    Expression<String>? json,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (createdAt != null) 'created_at': createdAt,
+      if (kind != null) 'kind': kind,
+      if (summary != null) 'summary': summary,
+      if (json != null) 'json': json,
+    });
+  }
+
+  SavedBackupsCompanion copyWith({
+    Value<int>? id,
+    Value<DateTime>? createdAt,
+    Value<SavedBackupKind>? kind,
+    Value<String>? summary,
+    Value<String>? json,
+  }) {
+    return SavedBackupsCompanion(
+      id: id ?? this.id,
+      createdAt: createdAt ?? this.createdAt,
+      kind: kind ?? this.kind,
+      summary: summary ?? this.summary,
+      json: json ?? this.json,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(
+        $SavedBackupsTable.$converterkind.toSql(kind.value),
+      );
+    }
+    if (summary.present) {
+      map['summary'] = Variable<String>(summary.value);
+    }
+    if (json.present) {
+      map['json'] = Variable<String>(json.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('SavedBackupsCompanion(')
+          ..write('id: $id, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('kind: $kind, ')
+          ..write('summary: $summary, ')
+          ..write('json: $json')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -1357,6 +2050,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $EntriesTable entries = $EntriesTable(this);
   late final $WorkoutSetsTable workoutSets = $WorkoutSetsTable(this);
   late final $BodyWeightsTable bodyWeights = $BodyWeightsTable(this);
+  late final $TrashItemsTable trashItems = $TrashItemsTable(this);
+  late final $SavedBackupsTable savedBackups = $SavedBackupsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -1367,6 +2062,8 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     entries,
     workoutSets,
     bodyWeights,
+    trashItems,
+    savedBackups,
   ];
   @override
   StreamQueryUpdateRules get streamUpdateRules => const StreamQueryUpdateRules([
@@ -2816,6 +3513,408 @@ typedef $$BodyWeightsTableProcessedTableManager =
       BodyWeight,
       PrefetchHooks Function()
     >;
+typedef $$TrashItemsTableCreateCompanionBuilder = TrashItemsCompanion Function({
+  Value<int> id,
+  required DateTime deletedAt,
+  required String title,
+  required String detail,
+  required String payload,
+});
+typedef $$TrashItemsTableUpdateCompanionBuilder = TrashItemsCompanion Function({
+  Value<int> id,
+  Value<DateTime> deletedAt,
+  Value<String> title,
+  Value<String> detail,
+  Value<String> payload,
+});
+
+class $$TrashItemsTableFilterComposer
+    extends Composer<_$AppDatabase, $TrashItemsTable> {
+  $$TrashItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get detail => $composableBuilder(
+    column: $table.detail,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TrashItemsTableOrderingComposer
+    extends Composer<_$AppDatabase, $TrashItemsTable> {
+  $$TrashItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get deletedAt => $composableBuilder(
+    column: $table.deletedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get title => $composableBuilder(
+    column: $table.title,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get detail => $composableBuilder(
+    column: $table.detail,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TrashItemsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $TrashItemsTable> {
+  $$TrashItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get deletedAt =>
+      $composableBuilder(column: $table.deletedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get title =>
+      $composableBuilder(column: $table.title, builder: (column) => column);
+
+  GeneratedColumn<String> get detail =>
+      $composableBuilder(column: $table.detail, builder: (column) => column);
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+}
+
+class $$TrashItemsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $TrashItemsTable,
+          TrashItem,
+          $$TrashItemsTableFilterComposer,
+          $$TrashItemsTableOrderingComposer,
+          $$TrashItemsTableAnnotationComposer,
+          $$TrashItemsTableCreateCompanionBuilder,
+          $$TrashItemsTableUpdateCompanionBuilder,
+          (
+            TrashItem,
+            BaseReferences<_$AppDatabase, $TrashItemsTable, TrashItem>,
+          ),
+          TrashItem,
+          PrefetchHooks Function()
+        > {
+  $$TrashItemsTableTableManager(_$AppDatabase db, $TrashItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TrashItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TrashItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TrashItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<DateTime> deletedAt = const Value.absent(),
+                Value<String> title = const Value.absent(),
+                Value<String> detail = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+              }) => TrashItemsCompanion(
+                id: id,
+                deletedAt: deletedAt,
+                title: title,
+                detail: detail,
+                payload: payload,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required DateTime deletedAt,
+                required String title,
+                required String detail,
+                required String payload,
+              }) => TrashItemsCompanion.insert(
+                id: id,
+                deletedAt: deletedAt,
+                title: title,
+                detail: detail,
+                payload: payload,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TrashItemsTable, TrashItem>(table),
+                  BaseReferences<_$AppDatabase, $TrashItemsTable, TrashItem>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TrashItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $TrashItemsTable,
+      TrashItem,
+      $$TrashItemsTableFilterComposer,
+      $$TrashItemsTableOrderingComposer,
+      $$TrashItemsTableAnnotationComposer,
+      $$TrashItemsTableCreateCompanionBuilder,
+      $$TrashItemsTableUpdateCompanionBuilder,
+      (TrashItem, BaseReferences<_$AppDatabase, $TrashItemsTable, TrashItem>),
+      TrashItem,
+      PrefetchHooks Function()
+    >;
+typedef $$SavedBackupsTableCreateCompanionBuilder =
+    SavedBackupsCompanion Function({
+      Value<int> id,
+      required DateTime createdAt,
+      required SavedBackupKind kind,
+      required String summary,
+      required String json,
+    });
+typedef $$SavedBackupsTableUpdateCompanionBuilder =
+    SavedBackupsCompanion Function({
+      Value<int> id,
+      Value<DateTime> createdAt,
+      Value<SavedBackupKind> kind,
+      Value<String> summary,
+      Value<String> json,
+    });
+
+class $$SavedBackupsTableFilterComposer
+    extends Composer<_$AppDatabase, $SavedBackupsTable> {
+  $$SavedBackupsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnWithTypeConverterFilters<SavedBackupKind, SavedBackupKind, String>
+  get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnWithTypeConverterFilters(column),
+  );
+
+  ColumnFilters<String> get summary => $composableBuilder(
+    column: $table.summary,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$SavedBackupsTableOrderingComposer
+    extends Composer<_$AppDatabase, $SavedBackupsTable> {
+  $$SavedBackupsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get summary => $composableBuilder(
+    column: $table.summary,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get json => $composableBuilder(
+    column: $table.json,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$SavedBackupsTableAnnotationComposer
+    extends Composer<_$AppDatabase, $SavedBackupsTable> {
+  $$SavedBackupsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumnWithTypeConverter<SavedBackupKind, String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get summary =>
+      $composableBuilder(column: $table.summary, builder: (column) => column);
+
+  GeneratedColumn<String> get json =>
+      $composableBuilder(column: $table.json, builder: (column) => column);
+}
+
+class $$SavedBackupsTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $SavedBackupsTable,
+          SavedBackup,
+          $$SavedBackupsTableFilterComposer,
+          $$SavedBackupsTableOrderingComposer,
+          $$SavedBackupsTableAnnotationComposer,
+          $$SavedBackupsTableCreateCompanionBuilder,
+          $$SavedBackupsTableUpdateCompanionBuilder,
+          (
+            SavedBackup,
+            BaseReferences<_$AppDatabase, $SavedBackupsTable, SavedBackup>,
+          ),
+          SavedBackup,
+          PrefetchHooks Function()
+        > {
+  $$SavedBackupsTableTableManager(_$AppDatabase db, $SavedBackupsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$SavedBackupsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$SavedBackupsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$SavedBackupsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<SavedBackupKind> kind = const Value.absent(),
+                Value<String> summary = const Value.absent(),
+                Value<String> json = const Value.absent(),
+              }) => SavedBackupsCompanion(
+                id: id,
+                createdAt: createdAt,
+                kind: kind,
+                summary: summary,
+                json: json,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required DateTime createdAt,
+                required SavedBackupKind kind,
+                required String summary,
+                required String json,
+              }) => SavedBackupsCompanion.insert(
+                id: id,
+                createdAt: createdAt,
+                kind: kind,
+                summary: summary,
+                json: json,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$SavedBackupsTable, SavedBackup>(table),
+                  BaseReferences<
+                    _$AppDatabase,
+                    $SavedBackupsTable,
+                    SavedBackup
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$SavedBackupsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $SavedBackupsTable,
+      SavedBackup,
+      $$SavedBackupsTableFilterComposer,
+      $$SavedBackupsTableOrderingComposer,
+      $$SavedBackupsTableAnnotationComposer,
+      $$SavedBackupsTableCreateCompanionBuilder,
+      $$SavedBackupsTableUpdateCompanionBuilder,
+      (
+        SavedBackup,
+        BaseReferences<_$AppDatabase, $SavedBackupsTable, SavedBackup>,
+      ),
+      SavedBackup,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -2830,4 +3929,8 @@ class $AppDatabaseManager {
       $$WorkoutSetsTableTableManager(_db, _db.workoutSets);
   $$BodyWeightsTableTableManager get bodyWeights =>
       $$BodyWeightsTableTableManager(_db, _db.bodyWeights);
+  $$TrashItemsTableTableManager get trashItems =>
+      $$TrashItemsTableTableManager(_db, _db.trashItems);
+  $$SavedBackupsTableTableManager get savedBackups =>
+      $$SavedBackupsTableTableManager(_db, _db.savedBackups);
 }

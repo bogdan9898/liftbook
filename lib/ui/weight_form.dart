@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
+import '../data/trash.dart';
 import '../logic/format.dart';
 import 'app.dart';
 import 'widgets.dart';
@@ -54,17 +55,22 @@ Future<void> showWeightForm(BuildContext context, {DateTime? day}) async {
     case _Save(:final day, :final kg):
       await db.setBodyWeight(day, kg);
     case _Delete():
-      await db.deleteBodyWeight(initialDay);
-      if (context.mounted) {
-        showMessage(
-          context,
-          'Weight of ${formatDay(initialDay)} deleted',
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () => db.setBodyWeight(initialDay, existing!),
-          ),
-        );
-      }
+      if (!context.mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      final ok = await confirmTyped(
+        context,
+        title: 'Delete this weight?',
+        message: '${formatBodyKg(existing!)} kg on ${formatDay(initialDay)}.',
+        action: 'Delete',
+      );
+      if (!ok) return;
+      final trashId = await db.trashBodyWeight(initialDay);
+      showDeleted(
+        messenger,
+        db,
+        'Weight of ${formatDay(initialDay)} deleted',
+        trashId,
+      );
   }
 }
 

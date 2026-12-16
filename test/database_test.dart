@@ -1,6 +1,8 @@
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:liftbook/data/database.dart';
+import 'package:liftbook/data/saved_backups.dart';
+import 'package:liftbook/data/trash.dart';
 
 void main() {
   late AppDatabase db;
@@ -77,7 +79,7 @@ void main() {
     await db.addSet(e2, 10, 20);
     expect(await db.countSetsOfMachine(press), 2);
 
-    await db.deleteMachine(press);
+    await db.trashMachine(press);
     final entries = await db.watchEntries(s).first;
     expect(entries.map((e) => e.machine.name), ['Cable row']);
     expect(await db.countSetsOfMachine(press), 0);
@@ -88,7 +90,7 @@ void main() {
     final press = await db.addMachine('Chest press', MachineCategory.weight);
     final s = await db.openSession(DateTime(2026, 12, 1));
     await db.addSet(await db.addMachineToSession(s, press), 10, 40);
-    await db.deleteSession(s);
+    await db.trashSession(s);
     expect(await db.countSetsOfMachine(press), 0);
     expect(await db.watchMachines().first, hasLength(1));
   });
@@ -127,9 +129,9 @@ void main() {
     expect((sets.first.reps, sets.first.weightKg), (12, 37.5));
 
     final removed = sets.first;
-    await db.deleteSet(removed.id);
+    final trashId = await db.trashSet(removed.id);
     expect((await db.watchEntries(s).first).single.sets, hasLength(1));
-    await db.restoreSet(removed);
+    await db.restoreTrash(trashId);
     sets = (await db.watchEntries(s).first).single.sets;
     expect(sets.map((w) => w.reps), [12, 8]);
   });
@@ -158,7 +160,7 @@ void main() {
     expect((await db.watchBodyWeights().first).single.weightKg, 82.2);
   });
 
-  test('a version 1 database gets the body weight table, data kept', () async {
+  test('a version 1 database gets the newer tables, data kept', () async {
     final old = AppDatabase(
       NativeDatabase.memory(
         setup: (raw) {
@@ -170,6 +172,20 @@ void main() {
           raw.execute(
             'CREATE TABLE sessions (id INTEGER NOT NULL PRIMARY KEY '
             'AUTOINCREMENT, day TEXT NOT NULL UNIQUE)',
+          );
+          raw.execute(
+            'CREATE TABLE entries (id INTEGER NOT NULL PRIMARY KEY '
+            'AUTOINCREMENT, session_id INTEGER NOT NULL REFERENCES sessions '
+            '(id) ON DELETE CASCADE, machine_id INTEGER NOT NULL REFERENCES '
+            'machines (id) ON DELETE CASCADE, position INTEGER NOT NULL, '
+            'UNIQUE (session_id, machine_id))',
+          );
+          raw.execute(
+            'CREATE TABLE workout_sets (id INTEGER NOT NULL PRIMARY KEY '
+            'AUTOINCREMENT, entry_id INTEGER NOT NULL REFERENCES entries (id) '
+            'ON DELETE CASCADE, reps INTEGER NOT NULL CHECK (reps > 0), '
+            'weight_kg REAL NOT NULL CHECK (weight_kg >= 0), '
+            'position INTEGER NOT NULL)',
           );
           raw.execute(
             "INSERT INTO machines (name, category) VALUES ('Press', 'weight')",
@@ -188,7 +204,12 @@ void main() {
           .customSelect('PRAGMA user_version')
           .getSingle()
           .then((r) => r.data.values.single),
-      2,
+      old.schemaVersion,
     );
+    // Version 3 tables: recently deleted and automatic backups work.
+    final trashId = await old.trashBodyWeight(DateTime(2026, 12, 1));
+    await old.restoreTrash(trashId);
+    await old.makeDailyBackup(DateTime(2026, 12, 16));
+    expect(await old.watchSavedBackups().first, hasLength(1));
   });
 }

@@ -57,6 +57,40 @@ class BodyWeights extends Table {
   RealColumn get weightKg => real().check(weightKg.isBiggerThanValue(0))();
 }
 
+/// Something deleted, kept for 30 days so it can be restored ("Recently
+/// deleted"). [payload] holds the deleted rows and what they belonged to
+/// (see trash.dart); [title] and [detail] describe it for the list.
+@DataClassName('TrashItem')
+class TrashItems extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get deletedAt => dateTime()();
+  TextColumn get title => text()();
+  TextColumn get detail => text()();
+  TextColumn get payload => text()();
+}
+
+/// A copy of all data (the backup file's JSON) made by the app itself:
+/// once a day, and before an import or restore replaces everything.
+@DataClassName('SavedBackup')
+class SavedBackups extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  DateTimeColumn get createdAt => dateTime()();
+  TextColumn get kind => textEnum<SavedBackupKind>()();
+
+  /// "7 machines, 34 sessions, 352 sets and 40 body weights".
+  TextColumn get summary => text()();
+  TextColumn get json => text()();
+}
+
+enum SavedBackupKind {
+  daily('Daily backup'),
+  beforeImport('Before import'),
+  beforeRestore('Before restore');
+
+  const SavedBackupKind(this.label);
+  final String label;
+}
+
 /// Stores a calendar day (no time, no time zone) as `YYYY-MM-DD`.
 class DayConverter extends TypeConverter<DateTime, String> {
   const DayConverter();
@@ -127,19 +161,34 @@ class DayTakenException implements Exception {
   final DateTime day;
 }
 
-@DriftDatabase(tables: [Machines, Sessions, Entries, WorkoutSets, BodyWeights])
+@DriftDatabase(
+  tables: [
+    Machines,
+    Sessions,
+    Entries,
+    WorkoutSets,
+    BodyWeights,
+    TrashItems,
+    SavedBackups,
+  ],
+)
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'liftbook'));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onUpgrade: (m, from, to) async {
       // 2: body weight tracking.
       if (from < 2) await m.createTable(bodyWeights);
+      // 3: recently deleted, automatic backups.
+      if (from < 3) {
+        await m.createTable(trashItems);
+        await m.createTable(savedBackups);
+      }
     },
     beforeOpen: (details) async {
       // SQLite ignores foreign keys (and so the cascading deletes)
@@ -169,10 +218,6 @@ class AppDatabase extends _$AppDatabase {
       (update(machines)..where((m) => m.id.equals(id))).write(
         MachinesCompanion(name: Value(name.trim()), category: Value(category)),
       );
-
-  /// Deletes the machine and, through the foreign keys, all its sets.
-  Future<void> deleteMachine(int id) =>
-      (delete(machines)..where((m) => m.id.equals(id))).go();
 
   /// How many sets were logged on a machine (shown before deleting it).
   Future<int> countSetsOfMachine(int machineId) async {
@@ -284,9 +329,6 @@ class AppDatabase extends _$AppDatabase {
     );
   });
 
-  Future<void> deleteSession(int id) =>
-      (delete(sessions)..where((s) => s.id.equals(id))).go();
-
   /// The machines of a session with their sets, in the order they were added.
   Stream<List<EntryWithSets>> watchEntries(int sessionId) {
     final query =
@@ -348,10 +390,6 @@ class AppDatabase extends _$AppDatabase {
         );
       });
 
-  /// Removes a machine and its sets from a session.
-  Future<void> removeEntry(int entryId) =>
-      (delete(entries)..where((e) => e.id.equals(entryId))).go();
-
   // -------------------------------------------------------------------- sets
 
   Future<int> addSet(int entryId, int reps, double weightKg) =>
@@ -376,13 +414,6 @@ class AppDatabase extends _$AppDatabase {
       (update(workoutSets)..where((w) => w.id.equals(id))).write(
         WorkoutSetsCompanion(reps: Value(reps), weightKg: Value(weightKg)),
       );
-
-  Future<void> deleteSet(int id) =>
-      (delete(workoutSets)..where((w) => w.id.equals(id))).go();
-
-  /// Puts a deleted set back (for "Undo").
-  Future<void> restoreSet(WorkoutSet set) =>
-      into(workoutSets).insert(set.toCompanion(true));
 
   // ------------------------------------------------------------- body weight
 

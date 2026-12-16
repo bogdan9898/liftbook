@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
+import '../data/trash.dart';
 import 'app.dart';
 import 'widgets.dart';
 
@@ -115,8 +116,8 @@ class _MachineFormState extends State<_MachineForm> {
   }
 }
 
-/// Asks for confirmation, then deletes a machine with all its sets.
-/// Returns true if it was deleted.
+/// Asks for a typed confirmation, then deletes a machine with all its
+/// sets (restorable from "Recently deleted"). Returns true if deleted.
 Future<bool> deleteMachineWithConfirm(
   BuildContext context,
   Machine machine,
@@ -124,15 +125,18 @@ Future<bool> deleteMachineWithConfirm(
   final db = DatabaseScope.of(context);
   final sets = await db.countSetsOfMachine(machine.id);
   if (!context.mounted) return false;
-  final ok = await confirm(
+  final messenger = ScaffoldMessenger.of(context);
+  final ok = await confirmTyped(
     context,
     title: 'Delete "${machine.name}"?',
     message: sets == 0
         ? 'This machine has no sets logged.'
         : 'This also deletes its $sets ${sets == 1 ? 'set' : 'sets'} '
-              'from all sessions. This can\'t be undone.',
+              'from all sessions.',
+    action: 'Delete',
   );
   if (!ok) return false;
-  await db.deleteMachine(machine.id);
+  final trashId = await db.trashMachine(machine.id);
+  showDeleted(messenger, db, '"${machine.name}" deleted', trashId);
   return true;
 }
