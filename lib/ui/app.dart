@@ -1,4 +1,5 @@
 import 'package:dynamic_color/dynamic_color.dart';
+import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/database.dart';
@@ -49,9 +50,39 @@ class LiftbookApp extends StatelessWidget {
           debugShowCheckedModeBanner: false,
           theme: _theme(lightSystem, Brightness.light),
           darkTheme: _theme(darkSystem, Brightness.dark),
+          // Date pickers start weeks on Monday, like the rest of the app.
+          localizationsDelegates: const [mondayFirstLocalizations],
           home: const HomeScreen(),
         ),
       ),
     );
   }
+}
+
+/// Flutter's built-in English texts, with weeks starting on Monday (the
+/// built-in ones start on Sunday, US style).
+const LocalizationsDelegate<MaterialLocalizations> mondayFirstLocalizations =
+    _MondayFirstDelegate();
+
+class _MondayFirstLocalizations extends DefaultMaterialLocalizations {
+  const _MondayFirstLocalizations();
+
+  /// 0 = Sunday, 1 = Monday.
+  @override
+  int get firstDayOfWeekIndex => 1;
+}
+
+class _MondayFirstDelegate
+    extends LocalizationsDelegate<MaterialLocalizations> {
+  const _MondayFirstDelegate();
+
+  @override
+  bool isSupported(Locale locale) => locale.languageCode == 'en';
+
+  @override
+  Future<MaterialLocalizations> load(Locale locale) =>
+      SynchronousFuture(const _MondayFirstLocalizations());
+
+  @override
+  bool shouldReload(_MondayFirstDelegate old) => false;
 }
