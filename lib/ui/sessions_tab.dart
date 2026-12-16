@@ -104,8 +104,10 @@ class _SessionsTabState extends State<SessionsTab> {
       children: [
         Card(
           margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+          // The months slide in and out at the card's edges.
+          clipBehavior: Clip.antiAlias,
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+            padding: const EdgeInsets.only(top: 4, bottom: 8),
             child: MonthCalendar(
               month: _month,
               today: today,

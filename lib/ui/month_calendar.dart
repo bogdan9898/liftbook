@@ -6,9 +6,19 @@ import '../logic/stats.dart';
 
 const _weekdayLetters = ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'];
 
+/// Height of one week row of the grid.
+const _rowHeight = 44.0;
+
+/// Months are numbered from year 0, so neighbouring months are neighbouring
+/// pages.
+int _indexOf(DateTime month) => month.year * 12 + month.month - 1;
+DateTime _monthAt(int index) => DateTime(index ~/ 12, index % 12 + 1);
+int _weeksIn(int index) => monthGrid(_monthAt(index)).length ~/ 7;
+
 /// A month grid (weeks start on Monday) with training days highlighted.
-/// Swipe left/right or use the arrows to change month. Days after [today]
-/// can't be tapped.
+/// The grid follows the finger when swiped left/right and snaps to the
+/// previous or next month; the arrows slide it the same way. Months after
+/// [today]'s can't be shown and days after [today] can't be tapped.
 class MonthCalendar extends StatefulWidget {
   const MonthCalendar({
     super.key,
@@ -31,62 +41,117 @@ class MonthCalendar extends StatefulWidget {
 }
 
 class _MonthCalendarState extends State<MonthCalendar> {
-  /// Horizontal distance of the current swipe, in logical pixels.
-  double _dragDx = 0;
+  static const _slide = Duration(milliseconds: 300);
 
-  DateTime get month => widget.month;
+  late final PageController _pages = PageController(
+    initialPage: _indexOf(widget.month),
+  );
 
-  bool get _isCurrentMonth =>
-      month.year == widget.today.year && month.month == widget.today.month;
+  /// The page the grid is on (or closest to, while it moves).
+  late int _page = _indexOf(widget.month);
 
-  void _next() {
-    if (!_isCurrentMonth) widget.onMonthChanged(addMonths(month, 1));
+  /// True while the grid slides because of an arrow or [MonthCalendar.month]
+  /// changing, so the pages passed on the way aren't reported back.
+  bool _sliding = false;
+
+  /// Counts slides, so a slide cut short by the next one (fast arrow taps)
+  /// doesn't end [_sliding] while the next one still runs.
+  int _slides = 0;
+
+  int get _lastPage => _indexOf(widget.today);
+
+  @override
+  void didUpdateWidget(MonthCalendar oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final target = _indexOf(widget.month);
+    if (target != _page) _slideTo(target);
   }
 
-  void _previous() => widget.onMonthChanged(addMonths(month, -1));
+  @override
+  void dispose() {
+    _pages.dispose();
+    super.dispose();
+  }
+
+  /// Slides to [target]. A far month (e.g. "This month") is first jumped
+  /// next to, so it always looks like one month sliding in.
+  Future<void> _slideTo(int target) async {
+    if (!_pages.hasClients) return;
+    final slide = ++_slides;
+    _sliding = true;
+    final distance = target - _page;
+    if (distance.abs() > 1) _pages.jumpToPage(target - distance.sign);
+    _page = target;
+    await _pages.animateToPage(
+      target,
+      duration: _slide,
+      curve: Curves.easeOutCubic,
+    );
+    if (slide == _slides) _sliding = false;
+  }
+
+  void _step(int delta) =>
+      widget.onMonthChanged(_monthAt(_indexOf(widget.month) + delta));
+
+  void _onPageChanged(int page) {
+    if (_sliding) return;
+    _page = page;
+    widget.onMonthChanged(_monthAt(page));
+  }
+
+  /// Where the pages are, e.g. 5.3 while moving from page 5 to page 6.
+  double get _position => _pages.hasClients && _pages.position.haveDimensions
+      ? _pages.page!
+      : _page.toDouble();
+
+  /// The grid's height, blended between two months with a different
+  /// number of weeks while swiping from one to the other.
+  double _gridHeight() {
+    final page = _position;
+    final from = page.floor().clamp(0, _lastPage);
+    final to = (from + 1).clamp(0, _lastPage);
+    final t = (page - from).clamp(0.0, 1.0);
+    return _rowHeight * (_weeksIn(from) * (1 - t) + _weeksIn(to) * t);
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final cells = monthGrid(month);
-    return GestureDetector(
-      // A swipe counts if it was fast or long enough: a slow, long drag has
-      // almost no speed when the finger lifts.
-      onHorizontalDragStart: (_) => _dragDx = 0,
-      onHorizontalDragUpdate: (details) => _dragDx += details.delta.dx,
-      onHorizontalDragEnd: (details) {
-        final v = details.primaryVelocity ?? 0;
-        if (v < -200 || _dragDx < -60) {
-          _next();
-        } else if (v > 200 || _dragDx > 60) {
-          _previous();
-        }
-      },
-      child: Column(
-        children: [
-          Row(
+    final isCurrentMonth = _indexOf(widget.month) >= _lastPage;
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
             children: [
               IconButton(
                 tooltip: 'Previous month',
                 icon: const Icon(Icons.chevron_left),
-                onPressed: _previous,
+                onPressed: () => _step(-1),
               ),
               Expanded(
-                child: Text(
-                  formatPeriod(month, StatsPeriod.month),
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.titleMedium,
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: Text(
+                    formatPeriod(widget.month, StatsPeriod.month),
+                    key: ValueKey(widget.month),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ),
               ),
               IconButton(
                 tooltip: 'Next month',
                 icon: const Icon(Icons.chevron_right),
-                onPressed: _isCurrentMonth ? null : _next,
+                onPressed: isCurrentMonth ? null : () => _step(1),
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Row(
+        ),
+        const SizedBox(height: 4),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          child: Row(
             children: [
               for (final letter in _weekdayLetters)
                 Expanded(
@@ -100,17 +165,77 @@ class _MonthCalendarState extends State<MonthCalendar> {
                 ),
             ],
           ),
-          const SizedBox(height: 4),
-          for (var row = 0; row < cells.length; row += 7)
-            Row(
-              children: [
-                for (final day in cells.sublist(row, row + 7))
-                  Expanded(
-                    child: _DayCell(day: day, calendar: widget),
-                  ),
-              ],
+        ),
+        const SizedBox(height: 4),
+        AnimatedBuilder(
+          animation: _pages,
+          builder: (context, child) =>
+              SizedBox(height: _gridHeight(), child: child),
+          child: NotificationListener<ScrollEndNotification>(
+            // A finger that caught a slide before its halfway point can
+            // bring it back without a page change being reported.
+            onNotification: (_) {
+              final page = _pages.page?.round();
+              if (!_sliding && page != null && page != _page) {
+                _onPageChanged(page);
+              }
+              return false;
+            },
+            child: PageView.builder(
+              controller: _pages,
+              itemCount: _lastPage + 1,
+              onPageChanged: _onPageChanged,
+              // A month fades as it slides away from the middle, so the
+              // leaving and the arriving month are easy to tell apart.
+              itemBuilder: (context, page) => AnimatedBuilder(
+                animation: _pages,
+                builder: (context, child) {
+                  final away = (_position - page).abs().clamp(0.0, 1.0);
+                  return Opacity(opacity: 1 - 0.75 * away, child: child);
+                },
+                child: _MonthGrid(
+                  cells: monthGrid(_monthAt(page)),
+                  calendar: widget,
+                ),
+              ),
             ),
-        ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// The weeks of one month. Top-aligned and allowed to overflow, because
+/// while swiping the grid's height is between two months' heights.
+class _MonthGrid extends StatelessWidget {
+  const _MonthGrid({required this.cells, required this.calendar});
+
+  final List<DateTime?> cells;
+  final MonthCalendar calendar;
+
+  @override
+  Widget build(BuildContext context) {
+    return OverflowBox(
+      alignment: Alignment.topCenter,
+      minHeight: 0,
+      maxHeight: double.infinity,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var row = 0; row < cells.length; row += 7)
+              Row(
+                children: [
+                  for (final day in cells.sublist(row, row + 7))
+                    Expanded(
+                      child: _DayCell(day: day, calendar: calendar),
+                    ),
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -125,7 +250,7 @@ class _DayCell extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final day = this.day;
-    if (day == null) return const SizedBox(height: 44);
+    if (day == null) return const SizedBox(height: _rowHeight);
     final colors = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final trained = calendar.trainingDays.contains(day);
@@ -142,7 +267,7 @@ class _DayCell extends StatelessWidget {
     }
 
     return SizedBox(
-      height: 44,
+      height: _rowHeight,
       child: Center(
         child: Material(
           color: trained ? colors.primary : Colors.transparent,

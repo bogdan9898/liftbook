@@ -15,7 +15,7 @@ Liftbook is a small offline app. Everything is stored on the phone in a local da
 - **Machines.** Keep a list of the machines you use. Add, rename or delete them. Every machine has a category: **Cables**, **Weight** or **Dumbbells**.
 - **Fuzzy search.** Find a machine by name or category, even with typos or with the words in another order. `presss` finds *Chest press* and *Leg press*, `dumbels` finds every dumbbell exercise, and `press chest` finds *Chest press*.
 - **Sessions.** Each day at the gym is one session. A session holds the machines you trained that day, and each machine holds as many sets as you did.
-- **Training calendar.** The Sessions tab shows a month calendar (weeks start on Monday) with your training days highlighted. Below it are that month's sessions, newest first, with the month's total volume. Swipe or use the arrows to change month.
+- **Training calendar.** The Sessions tab shows a month calendar (weeks start on Monday) with your training days highlighted. Below it are that month's sessions, newest first, with the month's total volume. Swipe to change month: the calendar follows your finger, the next month slides in, and the calendar grows or shrinks to fit that month's weeks. The arrows slide it the same way.
 - **Sets.** A set is a number of reps and a weight in kg. Add, edit or delete sets. A deleted set can be brought back with **Undo**.
 - **Quick logging.** A new set is prefilled with your last set on that machine, so a repeat set is one tap on **Save**. The **+**/**−** buttons change reps by 1 and weight by 2.5 kg.
 - **Stats per machine.** Tap a machine to see your progress, grouped by **day**, **week** (Monday to Sunday) or **month**:
