@@ -5,6 +5,7 @@ import '../logic/energy.dart';
 import '../logic/format.dart';
 import '../logic/stats.dart';
 import 'app.dart';
+import 'backup_actions.dart';
 import 'energy_screen.dart';
 import 'month_calendar.dart';
 import 'session_screen.dart';
@@ -69,6 +70,29 @@ class _SessionsTabState extends State<SessionsTab> {
                   onPressed: () => setState(() => _month = _thisMonth()),
                   child: const Text('This month'),
                 ),
+              PopupMenuButton<String>(
+                tooltip: 'More',
+                onSelected: (action) {
+                  if (action == 'export') exportBackup(context);
+                  if (action == 'import') importBackup(context);
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: 'export',
+                    child: ListTile(
+                      leading: Icon(Icons.upload_file),
+                      title: Text('Export backup'),
+                    ),
+                  ),
+                  PopupMenuItem(
+                    value: 'import',
+                    child: ListTile(
+                      leading: Icon(Icons.download),
+                      title: Text('Import backup'),
+                    ),
+                  ),
+                ],
+              ),
             ],
           ),
           floatingActionButton: FloatingActionButton.extended(

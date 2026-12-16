@@ -24,6 +24,7 @@ Liftbook is a small offline app. Everything is stored on the phone in a local da
 - **Energy lifted, for fun.** The Sessions tab shows how much energy you've lifted in all sessions, for example *606 kJ*. Tap it for a page that explains what a joule is and how the number is estimated: every rep lifts the weight about 0.5 m. It also puts the number in perspective with everyday examples: lifting a car, carrying a person up a building, boiling water, lighting a bulb, running a kettle, and bananas' worth of food energy.
 - **Totals everywhere.** The sessions list shows machines, sets and total volume per day. A session shows the total of each machine and of the whole day.
 - **Safe deletes.** Deleting a machine or a session asks first and tells you how many sets go with it.
+- **Backup to a file.** Export all machines, sessions and sets to a readable JSON file, and import it again, for example on a new phone. You pick where the file goes with Android's own file dialog (Downloads, Google Drive, ...), so the app needs no storage permission.
 - **Your phone's colors.** On Android 12 and newer the app uses the phone's Material You colors, taken from the wallpaper or the colors chosen in Android's settings. Older phones get an orange theme. Light and dark follow the phone's setting.
 
 ## How to use
@@ -41,6 +42,37 @@ Liftbook is a small offline app. Everything is stored on the phone in a local da
 6. **See your progress.** Tap a machine, either in the **Machines** tab or on its card in a session. Switch between **Day**, **Week** and **Month**. Tap a point on the chart to see its best set; tap it again to hide it.
 
 Machines are edited or deleted from the **⋮** menu in the machine list, or with the icons at the top of a machine's stats.
+
+### Backup
+
+In the **Sessions** tab, open the **⋮** menu:
+- **Export backup** asks where to save `liftbook-YYYY-MM-DD.json` and writes all your data to it.
+- **Import backup** asks for a backup file and shows what it holds. After you confirm, it **replaces all data** in the app with the file's data. Export first if you might want the current data back. A file that isn't a valid backup is refused with the reason, and nothing changes.
+
+The file is plain JSON, one machine per line, and for each session one line per machine with its sets:
+
+```json
+{
+  "app": "Liftbook",
+  "format": 1,
+  "exported": "2026-12-16T21:16:00.000",
+  "machines": [
+    {"id": 1, "name": "Lat pulldown", "category": "cables"},
+    {"id": 7, "name": "Bicep curl", "category": "dumbbells"}
+  ],
+  "sessions": [
+    {
+      "day": "2026-09-07",
+      "machines": [
+        {"machine": 1, "sets": [{"reps": 10, "kg": 40}, {"reps": 5, "kg": 42.5}]},
+        {"machine": 7, "sets": [{"reps": 11, "kg": 10}]}
+      ]
+    }
+  ]
+}
+```
+
+`"machine"` refers to a machine's `"id"` in the same file. Categories are `cables`, `weight` or `dumbbells`. Sessions are oldest first, and machines and sets keep the order they were logged in.
 
 ## Build and install
 
@@ -70,13 +102,14 @@ Run the tests with `flutter test`.
 - [fl_chart](https://pub.dev/packages/fl_chart): the heaviest-weight chart.
 - [fuzzy](https://pub.dev/packages/fuzzy): fuzzy search, a Dart port of Fuse.js.
 - [dynamic_color](https://pub.dev/packages/dynamic_color): the phone's Material You colors.
+- Backup files are saved and opened with Android's document dialogs, from a few lines of Kotlin in `MainActivity.kt` (no extra package).
 
 ```
 lib/
-  data/       database tables and queries (machines, sessions, entries, sets)
+  data/       database tables and queries (machines, sessions, entries, sets), backup file
   logic/      stats grouping, calendar, energy estimate, search, formatting
   ui/         screens and dialogs
-test/         database and logic tests
+test/         database, backup and logic tests
 ```
 
 The database has four tables:
