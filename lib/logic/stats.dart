@@ -3,7 +3,8 @@ import '../data/database.dart';
 enum StatsPeriod {
   day('Day'),
   week('Week'),
-  month('Month');
+  month('Month'),
+  year('Year');
 
   const StatsPeriod(this.label);
   final String label;
@@ -37,6 +38,8 @@ DateTime periodStart(DateTime day, StatsPeriod period) {
       return DateTime(day.year, day.month, day.day - (day.weekday - 1));
     case StatsPeriod.month:
       return DateTime(day.year, day.month);
+    case StatsPeriod.year:
+      return DateTime(day.year);
   }
 }
 
@@ -57,4 +60,54 @@ List<PeriodStats> groupByPeriod(List<SetRecord> sets, StatsPeriod period) {
     if (period == StatsPeriod.day) stats.sessionId = set.sessionId;
   }
   return byStart.values.toList()..sort((a, b) => a.start.compareTo(b.start));
+}
+
+/// The periods a machine's stats can be grouped by.
+const machinePeriods = [StatsPeriod.day, StatsPeriod.week, StatsPeriod.month];
+
+/// Body weight over one day, week, month or year.
+class WeightPeriodStats {
+  const WeightPeriodStats({
+    required this.start,
+    required this.averageKg,
+    required this.lowestKg,
+    required this.highestKg,
+    required this.days,
+  });
+
+  /// First day of the period (weeks start on Monday).
+  final DateTime start;
+
+  /// Average of the days weighed in that period (days without a weigh-in
+  /// don't count). For a single day, that day's weight.
+  final double averageKg;
+  final double lowestKg;
+  final double highestKg;
+
+  /// Number of days weighed.
+  final int days;
+}
+
+/// Groups daily weigh-ins into periods, oldest first. Only periods with at
+/// least one weigh-in are returned.
+List<WeightPeriodStats> groupBodyWeights(
+  List<BodyWeight> weights,
+  StatsPeriod period,
+) {
+  final byStart = <DateTime, List<double>>{};
+  for (final w in weights) {
+    (byStart[periodStart(w.day, period)] ??= []).add(w.weightKg);
+  }
+  final starts = byStart.keys.toList()..sort();
+  return [
+    for (final start in starts)
+      WeightPeriodStats(
+        start: start,
+        averageKg:
+            byStart[start]!.reduce((a, b) => a + b) / byStart[start]!.length,
+        lowestKg: byStart[start]!.reduce((a, b) => a < b ? a : b),
+        highestKg: byStart[start]!.reduce((a, b) => a > b ? a : b),
+        days: byStart[start]!.length,
+      ),
+  ];
 }

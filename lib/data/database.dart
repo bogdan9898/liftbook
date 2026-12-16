@@ -49,6 +49,14 @@ class WorkoutSets extends Table {
   IntColumn get position => integer()();
 }
 
+/// The user's body weight on a day: at most one weigh-in per day.
+@DataClassName('BodyWeight')
+class BodyWeights extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get day => text().map(const DayConverter()).unique()();
+  RealColumn get weightKg => real().check(weightKg.isBiggerThanValue(0))();
+}
+
 /// Stores a calendar day (no time, no time zone) as `YYYY-MM-DD`.
 class DayConverter extends TypeConverter<DateTime, String> {
   const DayConverter();
@@ -119,16 +127,20 @@ class DayTakenException implements Exception {
   final DateTime day;
 }
 
-@DriftDatabase(tables: [Machines, Sessions, Entries, WorkoutSets])
+@DriftDatabase(tables: [Machines, Sessions, Entries, WorkoutSets, BodyWeights])
 class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor])
     : super(executor ?? driftDatabase(name: 'liftbook'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+    onUpgrade: (m, from, to) async {
+      // 2: body weight tracking.
+      if (from < 2) await m.createTable(bodyWeights);
+    },
     beforeOpen: (details) async {
       // SQLite ignores foreign keys (and so the cascading deletes)
       // unless they are turned on for every connection.
@@ -371,4 +383,34 @@ class AppDatabase extends _$AppDatabase {
   /// Puts a deleted set back (for "Undo").
   Future<void> restoreSet(WorkoutSet set) =>
       into(workoutSets).insert(set.toCompanion(true));
+
+  // ------------------------------------------------------------- body weight
+
+  /// Every weigh-in, oldest day first.
+  Stream<List<BodyWeight>> watchBodyWeights() =>
+      (select(bodyWeights)..orderBy([(w) => OrderingTerm.asc(w.day)])).watch();
+
+  /// The most recent weigh-in, used to prefill a new one.
+  Future<BodyWeight?> lastBodyWeight() =>
+      (select(bodyWeights)
+            ..orderBy([(w) => OrderingTerm.desc(w.day)])
+            ..limit(1))
+          .getSingleOrNull();
+
+  Future<BodyWeight?> bodyWeightOnDay(DateTime day) => (select(
+    bodyWeights,
+  )..where((w) => w.day.equalsValue(dayOf(day)))).getSingleOrNull();
+
+  /// Saves the weight of [day], replacing that day's weigh-in if any.
+  Future<void> setBodyWeight(DateTime day, double weightKg) =>
+      into(bodyWeights).insert(
+        BodyWeightsCompanion.insert(day: dayOf(day), weightKg: weightKg),
+        onConflict: DoUpdate(
+          (_) => BodyWeightsCompanion(weightKg: Value(weightKg)),
+          target: [bodyWeights.day],
+        ),
+      );
+
+  Future<void> deleteBodyWeight(DateTime day) =>
+      (delete(bodyWeights)..where((w) => w.day.equalsValue(dayOf(day)))).go();
 }

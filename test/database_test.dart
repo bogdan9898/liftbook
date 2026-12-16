@@ -141,4 +141,54 @@ void main() {
     expect(() => db.addSet(e, 0, 40), throwsA(anything));
     expect(() => db.addSet(e, 5, -1), throwsA(anything));
   });
+
+  test('one body weight per day: saving again replaces it', () async {
+    await db.setBodyWeight(DateTime(2026, 12, 16, 7, 30), 81.4);
+    await db.setBodyWeight(DateTime(2026, 12, 16, 21), 81.9);
+    await db.setBodyWeight(DateTime(2026, 12, 14), 82.2);
+    final all = await db.watchBodyWeights().first;
+    expect(all.map((w) => (w.day, w.weightKg)), [
+      (DateTime(2026, 12, 14), 82.2),
+      (DateTime(2026, 12, 16), 81.9),
+    ]);
+    expect((await db.lastBodyWeight())!.weightKg, 81.9);
+    expect(() => db.setBodyWeight(DateTime(2026, 12, 1), 0), throwsA(anything));
+
+    await db.deleteBodyWeight(DateTime(2026, 12, 16));
+    expect((await db.watchBodyWeights().first).single.weightKg, 82.2);
+  });
+
+  test('a version 1 database gets the body weight table, data kept', () async {
+    final old = AppDatabase(
+      NativeDatabase.memory(
+        setup: (raw) {
+          // The tables as Liftbook 1 (schema version 1) created them.
+          raw.execute(
+            'CREATE TABLE machines (id INTEGER NOT NULL PRIMARY KEY '
+            'AUTOINCREMENT, name TEXT NOT NULL, category TEXT NOT NULL)',
+          );
+          raw.execute(
+            'CREATE TABLE sessions (id INTEGER NOT NULL PRIMARY KEY '
+            'AUTOINCREMENT, day TEXT NOT NULL UNIQUE)',
+          );
+          raw.execute(
+            "INSERT INTO machines (name, category) VALUES ('Press', 'weight')",
+          );
+          raw.execute("INSERT INTO sessions (day) VALUES ('2026-12-01')");
+          raw.execute('PRAGMA user_version = 1');
+        },
+      ),
+    );
+    addTearDown(old.close);
+    expect((await old.watchMachines().first).single.name, 'Press');
+    await old.setBodyWeight(DateTime(2026, 12, 1), 80);
+    expect((await old.watchBodyWeights().first).single.weightKg, 80);
+    expect(
+      await old
+          .customSelect('PRAGMA user_version')
+          .getSingle()
+          .then((r) => r.data.values.single),
+      2,
+    );
+  });
 }

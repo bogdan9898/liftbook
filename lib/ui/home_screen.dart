@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'machines_tab.dart';
 import 'sessions_tab.dart';
+import 'weight_tab.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -18,7 +19,7 @@ class _HomeScreenState extends State<HomeScreen> {
     return Scaffold(
       body: IndexedStack(
         index: _tab,
-        children: const [SessionsTab(), MachinesTab()],
+        children: const [SessionsTab(), MachinesTab(), WeightTab()],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
@@ -33,6 +34,11 @@ class _HomeScreenState extends State<HomeScreen> {
             icon: Icon(Icons.fitness_center_outlined),
             selectedIcon: Icon(Icons.fitness_center),
             label: 'Machines',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.monitor_weight_outlined),
+            selectedIcon: Icon(Icons.monitor_weight),
+            label: 'Weight',
           ),
         ],
       ),

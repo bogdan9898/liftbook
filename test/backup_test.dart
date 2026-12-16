@@ -22,6 +22,8 @@ void main() {
     await db.addSet(e1, 10, 42.5);
     await db.addSet(e2, 8, 100);
     await db.openSession(DateTime(2026, 11, 30)); // empty session
+    await db.setBodyWeight(DateTime(2026, 12, 2), 81.4);
+    await db.setBodyWeight(DateTime(2026, 11, 29), 82);
   }
 
   test(
@@ -119,5 +121,60 @@ void main() {
 
     expect(Backup.parse(backup('[]')).machines.single.name, 'Press');
     expect((await db.exportBackup()).toJson(exported: DateTime(2026)), before);
+  });
+
+  test('body weights are exported, one per line, and imported', () async {
+    await fill(db);
+    final text = (await db.exportBackup()).toJson();
+    expect(
+      text,
+      contains(
+        '"bodyWeight": [\n'
+        '    {"day": "2026-11-29", "kg": 82},\n'
+        '    {"day": "2026-12-02", "kg": 81.4}\n'
+        '  ]',
+      ),
+    );
+    final other = AppDatabase(NativeDatabase.memory());
+    addTearDown(other.close);
+    await other.setBodyWeight(DateTime(2026, 1, 1), 90);
+    await other.replaceWithBackup(Backup.parse(text));
+    final weights = await other.watchBodyWeights().first;
+    expect(weights.map((w) => (w.day, w.weightKg)), [
+      (DateTime(2026, 11, 29), 82.0),
+      (DateTime(2026, 12, 2), 81.4),
+    ]);
+  });
+
+  test('a format 1 backup (no body weight) still imports', () {
+    final b = Backup.parse(
+      '{"app": "Liftbook", "format": 1, "machines": [], "sessions": []}',
+    );
+    expect(b.bodyWeights, isEmpty);
+  });
+
+  test('bad body weights are refused', () {
+    String backup(String weights) =>
+        '{"app": "Liftbook", "format": 2, "machines": [], "sessions": []'
+        '${weights.isEmpty ? '' : ', "bodyWeight": $weights'}}';
+    void refused(String text, String reason) => expect(
+      () => Backup.parse(text),
+      throwsA(
+        isA<FormatException>().having(
+          (e) => e.message,
+          'message',
+          contains(reason),
+        ),
+      ),
+    );
+    refused(backup(''), 'bodyWeight: a list is missing');
+    refused(backup('[{"day": "2026-12-01", "kg": 0}]'), 'above 0');
+    refused(
+      backup(
+        '[{"day": "2026-12-01", "kg": 80}, {"day": "2026-12-01", "kg": 81}]',
+      ),
+      'listed twice',
+    );
+    expect(Backup.parse(backup('[]')).bodyWeights, isEmpty);
   });
 }

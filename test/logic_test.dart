@@ -242,4 +242,62 @@ void main() {
       expect(bodyKcalRangeText(4184), '4.3–5.6 kcal');
     });
   });
+
+  group('body weight', () {
+    BodyWeight w(DateTime day, double kg) =>
+        BodyWeight(id: 0, day: day, weightKg: kg);
+    final weights = [
+      w(DateTime(2026, 11, 30), 82), // Monday
+      w(DateTime(2026, 12, 2), 81),
+      w(DateTime(2026, 12, 6), 80.5), // Sunday: same week
+      w(DateTime(2026, 12, 7), 80), // next week
+      w(DateTime(2027, 1, 4), 79),
+    ];
+
+    test('days are the weights themselves', () {
+      final days = groupBodyWeights(weights, StatsPeriod.day);
+      expect(days.map((p) => p.averageKg), [82, 81, 80.5, 80, 79]);
+      expect(days.every((p) => p.days == 1), isTrue);
+    });
+
+    test('weeks, months and years average the days weighed', () {
+      final weeks = groupBodyWeights(weights, StatsPeriod.week);
+      expect(weeks.map((p) => p.start), [
+        DateTime(2026, 11, 30),
+        DateTime(2026, 12, 7),
+        DateTime(2027, 1, 4),
+      ]);
+      expect(weeks.first.averageKg, closeTo((82 + 81 + 80.5) / 3, 1e-9));
+      expect(weeks.first.days, 3);
+      expect(weeks.first.lowestKg, 80.5);
+      expect(weeks.first.highestKg, 82);
+
+      final months = groupBodyWeights(weights, StatsPeriod.month);
+      expect(months.map((p) => p.start), [
+        DateTime(2026, 11),
+        DateTime(2026, 12),
+        DateTime(2027, 1),
+      ]);
+      expect(months[1].averageKg, closeTo((81 + 80.5 + 80) / 3, 1e-9));
+
+      final years = groupBodyWeights(weights, StatsPeriod.year);
+      expect(years.map((p) => p.start), [DateTime(2026), DateTime(2027)]);
+      expect(years.first.averageKg, closeTo((82 + 81 + 80.5 + 80) / 4, 1e-9));
+      expect(years.first.days, 4);
+    });
+
+    test('nothing logged gives no periods', () {
+      expect(groupBodyWeights([], StatsPeriod.year), isEmpty);
+    });
+
+    test('formatting', () {
+      expect(formatBodyKg(81.4333), '81.4');
+      expect(formatBodyKg(80.04), '80.0');
+      expect(formatPeriod(DateTime(2026), StatsPeriod.year), '2026');
+      expect(
+        periodStart(DateTime(2026, 12, 16), StatsPeriod.year),
+        DateTime(2026),
+      );
+    });
+  });
 }

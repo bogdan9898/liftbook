@@ -50,6 +50,8 @@ String formatPeriod(DateTime start, StatsPeriod period) {
       return '$startText – ${formatShortDay(end)} ${end.year}';
     case StatsPeriod.month:
       return '${_monthsLong[start.month - 1]} ${start.year}';
+    case StatsPeriod.year:
+      return '${start.year}';
   }
 }
 
@@ -61,6 +63,8 @@ String formatPeriodShort(DateTime start, StatsPeriod period) {
       return formatShortDay(start);
     case StatsPeriod.month:
       return "${_months[start.month - 1]} '${(start.year % 100).toString().padLeft(2, '0')}";
+    case StatsPeriod.year:
+      return '${start.year}';
   }
 }
 
@@ -85,6 +89,10 @@ String _thousands(int n) {
   }
   return out.toString();
 }
+
+/// A body weight or an average of them, always to 0.1 kg: "81.4", "80.0",
+/// so a list of them lines up.
+String formatBodyKg(double kg) => ((kg * 10).round() / 10).toStringAsFixed(1);
 
 /// A volume total in whole kg without the unit: "12,346".
 String formatVolume(double kg) => formatKg(kg.roundToDouble());

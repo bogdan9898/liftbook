@@ -4,12 +4,13 @@ import 'package:drift/drift.dart';
 
 import 'database.dart';
 
-/// Liftbook's backup file: all machines, sessions and sets as readable JSON.
+/// Liftbook's backup file: all machines, sessions, sets and body weights
+/// as readable JSON.
 ///
 /// ```json
 /// {
 ///   "app": "Liftbook",
-///   "format": 1,
+///   "format": 2,
 ///   "exported": "2026-12-16T21:30:00.000",
 ///   "machines": [
 ///     {"id": 1, "name": "Leg press", "category": "weight"}
@@ -21,19 +22,30 @@ import 'database.dart';
 ///         {"machine": 1, "sets": [{"reps": 10, "kg": 80}]}
 ///       ]
 ///     }
+///   ],
+///   "bodyWeight": [
+///     {"day": "2026-12-01", "kg": 81.4}
 ///   ]
 /// }
 /// ```
 ///
 /// A session's machines and a machine's sets are listed in the order they
 /// were added. "machine" refers to a machine's "id" in the same file.
+/// Format 1 (before body weight) has no "bodyWeight" and can still be read.
 class Backup {
-  const Backup({required this.machines, required this.sessions});
+  const Backup({
+    required this.machines,
+    required this.sessions,
+    this.bodyWeights = const [],
+  });
 
-  static const formatVersion = 1;
+  static const formatVersion = 2;
 
   final List<BackupMachine> machines;
   final List<BackupSession> sessions;
+
+  /// One weigh-in per day, oldest first.
+  final List<BackupBodyWeight> bodyWeights;
 
   int get setCount => sessions.fold(
     0,
@@ -118,7 +130,28 @@ class Backup {
       }
       sessions.add(BackupSession(day: day, entries: entries));
     }
-    return Backup(machines: machines, sessions: sessions);
+
+    final bodyWeights = <BackupBodyWeight>[];
+    final weighed = <DateTime>{};
+    final bodyWeightList = format < 2
+        ? const <Object?>[]
+        : _list(root['bodyWeight'], 'bodyWeight');
+    for (final (i, item) in bodyWeightList.indexed) {
+      final w = _map(item, 'Body weight ${i + 1}');
+      final day = _day(w['day'], 'Body weight ${i + 1}');
+      final where = 'Body weight of ${const DayConverter().toSql(day)}';
+      if (!weighed.add(day)) throw FormatException('$where is listed twice.');
+      final kg = w['kg'];
+      if (kg is! num || kg <= 0 || !kg.isFinite) {
+        throw FormatException('$where: kg must be a number above 0.');
+      }
+      bodyWeights.add(BackupBodyWeight(day: day, weightKg: kg.toDouble()));
+    }
+    return Backup(
+      machines: machines,
+      sessions: sessions,
+      bodyWeights: bodyWeights,
+    );
   }
 
   /// The backup as JSON laid out to be read: one machine per line, and in
@@ -147,13 +180,21 @@ class Backup {
             ], '      ')}\n'
             '    }',
     ];
+    final weightLines = [
+      for (final w in bodyWeights)
+        _inline({
+          'day': const DayConverter().toSql(w.day),
+          'kg': kg(w.weightKg),
+        }),
+    ];
     final exportedAt = (exported ?? DateTime.now()).toIso8601String();
     return '{\n'
         '  "app": "Liftbook",\n'
         '  "format": $formatVersion,\n'
         '  "exported": ${_inline(exportedAt)},\n'
         '  "machines": ${lines(machineLines, '  ')},\n'
-        '  "sessions": ${lines(sessionBlocks, '  ')}\n'
+        '  "sessions": ${lines(sessionBlocks, '  ')},\n'
+        '  "bodyWeight": ${lines(weightLines, '  ')}\n'
         '}\n';
   }
 
@@ -220,6 +261,13 @@ class BackupEntry {
   final List<BackupSet> sets;
 }
 
+class BackupBodyWeight {
+  const BackupBodyWeight({required this.day, required this.weightKg});
+
+  final DateTime day;
+  final double weightKg;
+}
+
 class BackupSet {
   const BackupSet({required this.reps, required this.weightKg});
 
@@ -228,7 +276,7 @@ class BackupSet {
 }
 
 extension BackupDatabase on AppDatabase {
-  /// Everything in the database, sessions oldest first.
+  /// Everything in the database, sessions and body weights oldest first.
   Future<Backup> exportBackup() => transaction(() async {
     final allMachines = await (select(
       machines,
@@ -242,6 +290,9 @@ extension BackupDatabase on AppDatabase {
     final allSets = await (select(
       workoutSets,
     )..orderBy([(w) => OrderingTerm.asc(w.position)])).get();
+    final allBodyWeights = await (select(
+      bodyWeights,
+    )..orderBy([(w) => OrderingTerm.asc(w.day)])).get();
 
     final setsOf = <int, List<BackupSet>>{};
     for (final w in allSets) {
@@ -264,6 +315,10 @@ extension BackupDatabase on AppDatabase {
         for (final s in allSessions)
           BackupSession(day: s.day, entries: entriesOf[s.id] ?? []),
       ],
+      bodyWeights: [
+        for (final w in allBodyWeights)
+          BackupBodyWeight(day: w.day, weightKg: w.weightKg),
+      ],
     );
   });
 
@@ -273,6 +328,7 @@ extension BackupDatabase on AppDatabase {
     await delete(entries).go();
     await delete(sessions).go();
     await delete(machines).go();
+    await delete(bodyWeights).go();
 
     // Machines keep their ids, so exporting again gives the same file.
     for (final m in backup.machines) {
@@ -308,5 +364,11 @@ extension BackupDatabase on AppDatabase {
         });
       }
     }
+    await batch((b) {
+      b.insertAll(bodyWeights, [
+        for (final w in backup.bodyWeights)
+          BodyWeightsCompanion.insert(day: w.day, weightKg: w.weightKg),
+      ]);
+    });
   });
 }

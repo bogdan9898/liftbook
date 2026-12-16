@@ -1,6 +1,6 @@
 # Liftbook
 
-Personal gym tracker for Android: log sets, reps and weight per machine, and see your progress by day, week and month.
+Personal gym tracker for Android: log sets, reps and weight per machine, and see your progress by day, week and month. Also tracks your body weight.
 
 <p align="center">
   <img src="docs/screenshots/sessions.png" width="300" alt="Sessions tab: month calendar with training days highlighted, total energy lifted, and the month's sessions">
@@ -21,10 +21,11 @@ Liftbook is a small offline app. Everything is stored on the phone in a local da
 - **Stats per machine.** Tap a machine to see your progress, grouped by **day**, **week** (Monday to Sunday) or **month**:
   - **Heaviest weight**: a line chart of the most kg lifted in a single set.
   - **History**: the best set of every period, for example *55 kg × 8*: the heaviest weight and the most reps done with it. So 55 kg × 5 and later 55 kg × 10 show as progress. Tap a day to open that session.
+- **Body weight.** The **Weight** tab logs what you weigh, once per day. See every day, or the **average per week, month or year**, as a chart and a list. Each week, month or year also shows how many days were weighed and the lowest and highest weight.
 - **Energy lifted, for fun.** The Sessions tab shows how much energy you've lifted in all sessions, for example *606 kJ*. Tap it for a page that explains what a joule is and how the number is estimated: every rep lifts the weight about 0.5 m. It also puts the number in perspective with everyday examples: lifting a car, carrying a person up a building, boiling water, lighting a bulb, running a kettle, and bananas' worth of food energy.
 - **Totals everywhere.** The sessions list shows machines, sets and total volume per day. A session shows the total of each machine and of the whole day.
 - **Safe deletes.** Deleting a machine or a session asks first and tells you how many sets go with it.
-- **Backup to a file.** Export all machines, sessions and sets to a readable JSON file, and import it again, for example on a new phone. You pick where the file goes with Android's own file dialog (Downloads, Google Drive, ...), so the app needs no storage permission.
+- **Backup to a file.** Export all machines, sessions, sets and body weights to a readable JSON file, and import it again, for example on a new phone. You pick where the file goes with Android's own file dialog (Downloads, Google Drive, ...), so the app needs no storage permission.
 - **Your phone's colors.** On Android 12 and newer the app uses the phone's Material You colors, taken from the wallpaper or the colors chosen in Android's settings. Older phones get an orange theme. Light and dark follow the phone's setting.
 
 ## How to use
@@ -43,18 +44,27 @@ Liftbook is a small offline app. Everything is stored on the phone in a local da
 
 Machines are edited or deleted from the **⋮** menu in the machine list, or with the icons at the top of a machine's stats.
 
+### Body weight
+
+1. Open the **Weight** tab and tap **+ Weight**. Enter your weight (the **+**/**−** buttons change it by 0.1 kg) and tap **Save**. It is logged for today. Tap the date to log another day.
+2. One weight per day: if the day already has one, the dialog says **Replaces 81.1 kg logged that day**, and saving replaces it. Once today has a weight, the button says **Today's weight** and edits it.
+3. Choose **Day**, **Week**, **Month** or **Year**:
+   - **Day** shows each weigh-in. The chart shows the last 30.
+   - **Week** (Monday to Sunday), **Month** and **Year** show the average of the days weighed in that period, for example *81.4 kg, average of 5 days, 80.9–82.1 kg*. The chart shows the last 12.
+4. In **Day**, tap a weight to edit it, move it to another day, or **Delete** it (with **Undo**).
+
 ### Backup
 
 In the **Sessions** tab, open the **⋮** menu:
-- **Export backup** asks where to save `liftbook-YYYY-MM-DD.json` and writes all your data to it.
+- **Export backup** asks where to save `liftbook-YYYY-MM-DD.json` and writes all your data to it, body weights included.
 - **Import backup** asks for a backup file and shows what it holds. After you confirm, it **replaces all data** in the app with the file's data. Export first if you might want the current data back. A file that isn't a valid backup is refused with the reason, and nothing changes.
 
-The file is plain JSON, one machine per line, and for each session one line per machine with its sets:
+The file is plain JSON: one machine per line, for each session one line per machine with its sets, and one line per body weight:
 
 ```json
 {
   "app": "Liftbook",
-  "format": 1,
+  "format": 2,
   "exported": "2026-12-16T21:16:00.000",
   "machines": [
     {"id": 1, "name": "Lat pulldown", "category": "cables"},
@@ -68,11 +78,15 @@ The file is plain JSON, one machine per line, and for each session one line per 
         {"machine": 7, "sets": [{"reps": 11, "kg": 10}]}
       ]
     }
+  ],
+  "bodyWeight": [
+    {"day": "2026-09-07", "kg": 82.4},
+    {"day": "2026-09-08", "kg": 82.1}
   ]
 }
 ```
 
-`"machine"` refers to a machine's `"id"` in the same file. Categories are `cables`, `weight` or `dumbbells`. Sessions are oldest first, and machines and sets keep the order they were logged in.
+`"machine"` refers to a machine's `"id"` in the same file. Categories are `cables`, `weight` or `dumbbells`. Sessions and body weights are oldest first, and machines and sets keep the order they were logged in. Backups from before body weight tracking (`"format": 1`, no `"bodyWeight"`) can still be imported.
 
 ## Build and install
 
@@ -99,23 +113,24 @@ Run the tests with `flutter test`.
 
 - [Flutter](https://flutter.dev) with Material 3, Android only.
 - [drift](https://pub.dev/packages/drift): an SQLite database with typed queries. Screens update by themselves when data changes.
-- [fl_chart](https://pub.dev/packages/fl_chart): the heaviest-weight chart.
+- [fl_chart](https://pub.dev/packages/fl_chart): the heaviest-weight and body-weight charts.
 - [fuzzy](https://pub.dev/packages/fuzzy): fuzzy search, a Dart port of Fuse.js.
 - [dynamic_color](https://pub.dev/packages/dynamic_color): the phone's Material You colors.
 - Backup files are saved and opened with Android's document dialogs, from a few lines of Kotlin in `MainActivity.kt` (no extra package).
 
 ```
 lib/
-  data/       database tables and queries (machines, sessions, entries, sets), backup file
-  logic/      stats grouping, calendar, energy estimate, search, formatting
+  data/       database tables and queries (machines, sessions, entries, sets, body weights), backup file
+  logic/      stats and body-weight grouping, calendar, energy estimate, search, formatting
   ui/         screens and dialogs
 test/         database, backup and logic tests
 ```
 
-The database has four tables:
+The database has five tables:
 - **machines**: name and category.
 - **sessions**: one row per day.
 - **entries**: a machine in a session.
 - **workout_sets**: reps and kg of each set in an entry.
+- **body_weights**: one row per day with your weight in kg (added in schema version 2; older databases get it on update).
 
 Deleting a machine or a session also deletes its entries and sets, through foreign keys with `ON DELETE CASCADE`.

@@ -10,10 +10,15 @@ import 'widgets.dart';
 /// Android's Save/Open document dialogs (see MainActivity.kt).
 const _files = MethodChannel('liftbook/files');
 
-String _contents(Backup b) =>
-    '${plural(b.machines.length, 'machine')}, '
-    '${plural(b.sessions.length, 'session')} and '
-    '${plural(b.setCount, 'set')}';
+String _contents(Backup b) {
+  final parts = [
+    plural(b.machines.length, 'machine'),
+    plural(b.sessions.length, 'session'),
+    plural(b.setCount, 'set'),
+    plural(b.bodyWeights.length, 'body weight'),
+  ];
+  return '${parts.sublist(0, parts.length - 1).join(', ')} and ${parts.last}';
+}
 
 /// Asks where to save, then writes all data there as a JSON backup.
 Future<void> exportBackup(BuildContext context) async {
@@ -68,7 +73,10 @@ Future<void> importBackup(BuildContext context) async {
 
   final current = await db.exportBackup();
   if (!context.mounted) return;
-  final hasData = current.machines.isNotEmpty || current.sessions.isNotEmpty;
+  final hasData =
+      current.machines.isNotEmpty ||
+      current.sessions.isNotEmpty ||
+      current.bodyWeights.isNotEmpty;
   final ok = await confirm(
     context,
     title: 'Replace all data?',
